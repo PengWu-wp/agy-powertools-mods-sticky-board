@@ -85,6 +85,7 @@ Try creating mock conversations across the same or new projects, triggering **Ru
   - **Compact & Expanded Card Modes**: Toggle between full and compact cards with one click.
   - **Customizable Guides**: Switch between **Dot Grid / 3 Lanes / Quadrants** and double-click any guide label to rename it.
   - **One-Click Jump, Memos & Quick Notes**: Click any chat card to jump immediately; add inline memos, manual tags (`🔥 Urgent`, `⚠️ Blocked`, `👀 Review`, `✅ Done`), or double-click empty canvas space to drop standalone text notes.
+  - **Native SSH & WSL Remote Window Isolation**: Zero remote installation needed—automatically detects local vs. SSH/WSL remote Antigravity windows, isolates each host into its own scoped board under `scopes/`, shows a subtle remote scope pill, and keeps live status tracking and one-click jump working natively per host.
   - **Bilingual UI (EN / 中文)**: Auto-follows Antigravity / Powertools language, with a footer toggle.
 
 ---

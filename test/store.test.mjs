@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createBoardStore, MAX_BOARD_BYTES, sanitizeBoardState } from '../lib/store.mjs';
+import { createBoardStore, createScopedBoardStoreManager, MAX_BOARD_BYTES, resolveScopedBoardPath, sanitizeBoardState } from '../lib/store.mjs';
 
 test('sanitizeBoardState clamps coords/height, validates v0.2 UI fields, and deduplicates conversations', () => {
   const clean = sanitizeBoardState({
@@ -137,6 +137,30 @@ test('createBoardStore rejects oversized board.json without overwriting it', () 
     assert.match(store.getLastError(), /exceeds/i);
     assert.throws(() => store.save({ notes: [] }));
     assert.equal(readFileSync(join(dir, 'board.json'), 'utf8').length, huge.length);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('createScopedBoardStoreManager isolates local, SSH, and WSL scopes safely without path traversal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ptmod-sb-scopes-'));
+  try {
+    const mgr = createScopedBoardStoreManager(dir);
+    const localStore = mgr.forScope('local');
+    const sshA = mgr.forScope('ssh:dev-host-a');
+    const sshB = mgr.forScope('ssh:../../etc/passwd');
+
+    assert.equal(localStore.filePath, join(dir, 'board.json'));
+    assert.match(sshA.filePath, /scopes\/ssh-dev-host-a-[0-9a-f]{12}\.json$/);
+    assert.equal(resolveScopedBoardPath(dir, 'ssh:../../etc/passwd').startsWith(join(dir, 'scopes')), true);
+
+    localStore.save({ notes: [{ conversationId: 'local-1', title: 'Local Chat' }] });
+    sshA.save({ notes: [{ conversationId: 'remote-1', title: 'Remote Chat A' }] });
+    sshB.save({ notes: [{ conversationId: 'remote-2', title: 'Remote Chat B' }] });
+
+    assert.equal(mgr.forScope('local').reload().notes[0].conversationId, 'local-1');
+    assert.equal(mgr.forScope('ssh:dev-host-a').reload().notes[0].conversationId, 'remote-1');
+    assert.equal(mgr.forScope('ssh:../../etc/passwd').reload().notes[0].conversationId, 'remote-2');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

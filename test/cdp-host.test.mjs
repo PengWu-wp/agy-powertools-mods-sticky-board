@@ -9,16 +9,25 @@ import {
   isAllowedHubUrl,
   isHubTarget,
   isLoopbackUrl,
-  isLoopbackWsUrl
+  isLoopbackWsUrl,
+  parseRemoteWindowTitle,
+  resolveWindowScope
 } from '../lib/cdp-host.mjs';
-import { createBoardStore } from '../lib/store.mjs';
+import { createBoardStore, createScopedBoardStoreManager } from '../lib/store.mjs';
 
-function createMockCdpClient({ href = 'http://127.0.0.1:5387/c/conv-1', mainFrameId = 'FRAME_MAIN' } = {}) {
+function createMockCdpClient({
+  href = 'http://127.0.0.1:5387/c/conv-1',
+  mainFrameId = 'FRAME_MAIN',
+  sshKind = '',
+  sshHost = '',
+  title = 'Antigravity'
+} = {}) {
   const listeners = new Set();
   const calls = [];
   let closed = false;
   let currentHref = href;
   let mountedHash = '';
+  let mountedScope = '';
   let onEvaluateHook = null;
 
   const client = {
@@ -58,12 +67,21 @@ function createMockCdpClient({ href = 'http://127.0.0.1:5387/c/conv-1', mainFram
         if (expr.includes('location?.href')) {
           return { result: { value: currentHref } };
         }
+        if (expr.includes('globalThis.sshRemote')) {
+          return { result: { value: { kind: sshKind, host: sshHost, title } } };
+        }
         if (expr.includes('__ptmodStickyBoard?.active')) {
-          return { result: { value: Boolean(mountedHash && expr.includes(mountedHash)) } };
+          return {
+            result: {
+              value: Boolean(mountedHash && expr.includes(mountedHash) && (!mountedScope || expr.includes(mountedScope)))
+            }
+          };
         }
         if (expr.includes('__ptmodStickyBoardBoot')) {
           const m = /"buildHash":"([^"]+)"/.exec(expr);
           if (m) mountedHash = m[1];
+          const sm = /"scopeKey":"([^"]+)"/.exec(expr);
+          if (sm) mountedScope = sm[1];
           return { result: { value: true } };
         }
         return { result: { value: undefined } };
@@ -303,6 +321,70 @@ test('createTargetSession aborts cleanly if context is destroyed mid-injection a
     });
     await flushMicrotasks();
     assert.equal(store.get().notes.length, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('parseRemoteWindowTitle and createTargetSession isolate SSH windows from local board state', async () => {
+  assert.deepEqual(parseRemoteWindowTitle('Antigravity (SSH: dev-box-01)'), {
+    kind: 'ssh',
+    host: 'dev-box-01',
+    scopeKey: 'ssh:dev-box-01',
+    label: 'SSH · dev-box-01'
+  });
+  assert.deepEqual(parseRemoteWindowTitle('(2) Chat - Antigravity [WSL: Ubuntu]'), {
+    kind: 'wsl',
+    host: 'Ubuntu',
+    scopeKey: 'wsl:Ubuntu',
+    label: 'WSL · Ubuntu'
+  });
+  assert.equal(resolveWindowScope({ kind: 'ssh', host: 'gpu-node' }, 'Antigravity').scopeKey, 'ssh:gpu-node');
+
+  const dir = mkdtempSync(join(tmpdir(), 'ptmod-cdp-ssh-'));
+  try {
+    const storeManager = createScopedBoardStoreManager(dir);
+    storeManager.forScope('local').save({ notes: [{ conversationId: 'local-only', title: 'Local' }] });
+
+    const broadcasts = [];
+    const sshClient = createMockCdpClient({
+      href: 'http://127.0.0.1:5387/c/remote-1',
+      sshKind: 'ssh',
+      sshHost: 'gpu-node',
+      title: 'Antigravity (SSH: gpu-node)'
+    });
+    const sshSession = createTargetSession({
+      targetId: 't-ssh',
+      expectedOrigin: 'http://127.0.0.1:5387',
+      initialTitle: 'Antigravity (SSH: gpu-node)',
+      client: sshClient,
+      storeManager,
+      readBundle: () => ({ rendererCode: '/* ok */', buildHash: 'hash-ssh' }),
+      onBroadcast: (state, tid, scopeKey) => broadcasts.push({ tid, scopeKey, count: state.notes.length })
+    });
+
+    assert.equal(await sshSession.start(), true);
+    assert.equal(sshSession.getScope().scopeKey, 'ssh:gpu-node');
+
+    // Boot payload injected into SSH window must NOT contain local notes
+    const bootEval = sshClient.calls.find((c) => c.method === 'Runtime.evaluate' && String(c.params?.expression || '').includes('__ptmodStickyBoardBoot'));
+    assert.equal(String(bootEval.params.expression).includes('local-only'), false);
+
+    // Saving in SSH window writes only to ssh:gpu-node scope, leaving local untouched
+    sshClient.emit('Runtime.bindingCalled', {
+      name: HOST_BINDING,
+      executionContextId: 10,
+      payload: JSON.stringify({
+        id: 'ssh-save',
+        method: 'board.save',
+        params: { state: { notes: [{ conversationId: 'remote-1', title: 'Remote Task' }] } }
+      })
+    });
+    await flushMicrotasks();
+
+    assert.equal(storeManager.forScope('local').reload().notes[0].conversationId, 'local-only');
+    assert.equal(storeManager.forScope('ssh:gpu-node').reload().notes[0].conversationId, 'remote-1');
+    assert.equal(broadcasts[0].scopeKey, 'ssh:gpu-node');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createBoardStore, defaultDataDir } from '../../lib/store.mjs';
+import { createScopedBoardStoreManager, defaultDataDir } from '../../lib/store.mjs';
 import { startStickyBoardHost } from '../../lib/cdp-host.mjs';
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -10,14 +10,14 @@ const readVersion = () => {
     const pkg = JSON.parse(readFileSync(join(rootDir, 'plugin.json'), 'utf8'));
     if (pkg?.version) return String(pkg.version);
   } catch {}
-  return '0.2.0';
+  return '0.2.4';
 };
 
 const dataDir = process.env.PTMOD_STICKY_BOARD_DATA_DIR || defaultDataDir();
-const store = createBoardStore(dataDir);
+const storeManager = createScopedBoardStoreManager(dataDir);
 
 const host = startStickyBoardHost({
-  store,
+  storeManager,
   version: readVersion(),
   getVersion: readVersion,
   onLog: (msg) => console.log(`[sticky-board] ${new Date().toISOString()} ${msg}`)
@@ -37,4 +37,4 @@ process.on('SIGTERM', () => { void shutdown('SIGTERM'); });
 const keepAlive = setInterval(() => {}, 60_000);
 process.on('exit', () => clearInterval(keepAlive));
 
-console.log(`[sticky-board] Sidecar running (v${readVersion()}), store: ${store.filePath}`);
+console.log(`[sticky-board] Sidecar running (v${readVersion()}), dataDir: ${dataDir}`);
