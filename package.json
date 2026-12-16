@@ -1,6 +1,6 @@
 {
   "name": "agy-powertools-mods-sticky-board",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "2D draggable sticky-note conversation board with live sidebar minimap for Antigravity (Agy Powertools companion mod).",
