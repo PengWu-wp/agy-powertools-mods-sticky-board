@@ -8,6 +8,13 @@ Sticky Board turns conversations into **live-status, one-click sticky notes** pi
 
 > Built as a zero-dependency companion mod for [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools).
 
+<p align="center">
+  <img src="./docs/images/sticky-board.png" alt="Sticky Board 2D conversation sticky-note board" width="100%" />
+</p>
+<p align="center">
+  <img src="./docs/images/sidebar-minimap.png" alt="Sidebar minimap radar with live status glyphs and draft hover preview" width="100%" />
+</p>
+
 ---
 
 ## Quick Install

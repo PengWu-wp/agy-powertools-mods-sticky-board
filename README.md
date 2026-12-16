@@ -8,6 +8,13 @@ Sticky Board 把对话真正做成**可展示实时状态、可一键跳转的�
 
 > 作为 [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools) 社区伴生插件设计，零 npm 依赖、零修改客户端文件、即装即用。
 
+<p align="center">
+  <img src="./docs/images/sticky-board.png" alt="Sticky Board 2D 便签白板预览" width="100%" />
+</p>
+<p align="center">
+  <img src="./docs/images/sidebar-minimap.png" alt="左侧栏微缩状态雷达与悬停预览" width="100%" />
+</p>
+
 ---
 
 ## 快速安装
