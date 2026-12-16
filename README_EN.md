@@ -64,10 +64,11 @@ Try creating mock conversations across the same or new projects, triggering **Ru
 - **Resizable Sidebar Minimap**:
   - Mounts between `Powertools` and `Pinned`; drag the bottom edge to resize (`64px–260px`, double-click to reset) or collapse.
   - Mirrors every sticky note's exact color and `(x, y)` coordinates in real time.
-  - **Unmistakable status glyphs**:
+  - **Unmistakable 4-state status glyphs**:
     - **Blue spinning ring (`↻`) + shimmer**: AI is actively processing
     - **Amber pulsing `?` badge**: Waiting for your choice or approval
     - **Emerald `✓` checkmark badge**: Finished & ready to review (clears automatically once opened)
+    - **Indigo pencil (`✎`) badge**: Unsent draft sitting in the composer (persists across chat switches with hover & card preview)
     - **White outline**: Currently active conversation
   - Hover any mini block for a preview tooltip; **click** to expand the board, **`⌘/Ctrl + click`** to jump straight to that chat.
 - **2D Interactive Sticky Board (click minimap or press `Alt+B`)**:
