@@ -3,7 +3,7 @@
   "version": "0.2.2",
   "private": true,
   "type": "module",
-  "description": "2D draggable sticky-note conversation board with live sidebar minimap for Antigravity (Agy Powertools companion mod).",
+  "description": "A better way to pin Antigravity conversations — manage active parallel chats as live-status, one-click sticky notes on a 2D board with a sidebar minimap.",
   "license": "MIT",
   "engines": {
     "node": ">=22.0.0"

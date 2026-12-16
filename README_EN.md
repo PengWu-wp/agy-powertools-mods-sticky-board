@@ -2,7 +2,9 @@
 
 [简体中文](./README.md) | **English** | [Agent Install Guide](./docs/INSTALL_AGENT.md)
 
-Pin parallel Antigravity conversations across projects onto a **2D draggable sticky-note board**, with a **resizable live minimap** sitting cleanly between `Powertools` and `Pinned` in the left sidebar.
+**A better way to pin Antigravity conversations** — built to manage your active parallel chats and slash the overhead of hunting and switching across long sidebars.
+
+Sticky Board turns conversations into **live-status, one-click sticky notes** pinned directly onto a 2D board inside Antigravity, with a resizable real-time minimap docked cleanly between `Powertools` and `Pinned`.
 
 > Built as a zero-dependency companion mod for [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools).
 

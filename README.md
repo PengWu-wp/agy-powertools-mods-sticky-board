@@ -2,7 +2,9 @@
 
 **简体中文** | [English](./README_EN.md) | [Agent 自动安装指南](./docs/INSTALL_AGENT.md)
 
-把 Antigravity 跨 Project 的并行对话以 **2D 彩色便利贴** 的形式 Pin 到一张可自由拖拽的画板上，并在左侧栏 `Powertools` 与 `Pinned` 之间常驻一块可拖高的实时**微缩状态雷达（Minimap）**。
+**一个更好的 Antigravity Pin 对话工具**——用来管理你正在并行运行的对话，大幅降低在长侧栏里反复翻找与切换对话的开销。
+
+Sticky Board 把对话真正做成**可展示实时状态、可一键跳转的彩色便利贴**，直接贴在 Antigravity 界面里的 2D 便签板上，并在左侧栏 `Powertools` 与 `Pinned` 之间常驻一块可拖高的实时微缩状态雷达（Minimap）。
 
 > 作为 [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools) 社区伴生插件设计，零 npm 依赖、零修改客户端文件、即装即用。
 
