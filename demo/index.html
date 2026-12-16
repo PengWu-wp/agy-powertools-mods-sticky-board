@@ -276,6 +276,8 @@
     .demo-mini-btn.active-wait { background: rgba(245, 158, 11, 0.22); border-color: #f59e0b; color: #f59e0b; }
     .demo-mini-btn.active-done { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #10b981; }
     .demo-mini-btn.active-draft { background: rgba(129, 140, 248, 0.22); border-color: #818cf8; color: #818cf8; }
+    .demo-mini-btn.active-archived { background: rgba(148, 163, 184, 0.24); border-color: #94a3b8; color: #cbd5e1; }
+    .demo-sim-row.is-archived { opacity: 0.62; }
 
     .demo-form {
       display: flex;
@@ -474,7 +476,9 @@
       pinnedHead.textContent = 'Pinned';
       host.appendChild(pinnedHead);
 
-      for (const item of Object.values(conversations).filter((c) => c.pinned)) {
+      const activeList = Object.values(conversations).filter((c) => !c.archived);
+
+      for (const item of activeList.filter((c) => c.pinned)) {
         host.appendChild(makeSidebarRow(item, true));
       }
 
@@ -484,7 +488,7 @@
       host.appendChild(projHead);
 
       const byProj = new Map();
-      for (const item of Object.values(conversations)) {
+      for (const item of activeList) {
         const p = item.projectName || 'Other';
         if (!byProj.has(p)) byProj.set(p, []);
         byProj.get(p).push(item);
@@ -502,7 +506,7 @@
       simList.textContent = '';
       for (const item of Object.values(conversations)) {
         const row = document.createElement('div');
-        row.className = 'demo-sim-row';
+        row.className = 'demo-sim-row' + (item.archived ? ' is-archived' : '');
 
         const left = document.createElement('div');
         left.className = 'demo-sim-row-left';
@@ -511,7 +515,8 @@
         title.textContent = item.title;
         const meta = document.createElement('div');
         meta.className = 'demo-sim-row-meta';
-        meta.textContent = `${item.projectName}${item.id === currentId ? (demoLang === 'zh' ? ' · 当前所在' : ' · Active') : ''}`;
+        const archivedTag = item.archived ? (demoLang === 'zh' ? ' · 已归档' : ' · Archived') : '';
+        meta.textContent = `${item.projectName}${item.id === currentId ? (demoLang === 'zh' ? ' · 当前所在' : ' · Active') : ''}${archivedTag}`;
         left.append(title, meta);
 
         const btns = document.createElement('div');
@@ -520,9 +525,10 @@
         const mkBtn = (label, nextSt, activeCls) => {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'demo-mini-btn' + (item.status === nextSt ? ` ${activeCls}` : '');
+          b.className = 'demo-mini-btn' + (!item.archived && item.status === nextSt ? ` ${activeCls}` : '');
           b.textContent = label;
           b.onclick = () => {
+            item.archived = false;
             item.status = nextSt;
             item.updatedAtMs = Date.now();
             addLog(`${item.title} -> ${nextSt}`);
@@ -534,13 +540,28 @@
 
         const draftBtn = document.createElement('button');
         draftBtn.type = 'button';
-        const hasDraft = Boolean(mockDrafts[item.id]);
+        const hasDraft = Boolean(!item.archived && mockDrafts[item.id]);
         draftBtn.className = 'demo-mini-btn' + (hasDraft ? ' active-draft' : '');
         draftBtn.textContent = demoLang === 'zh' ? '✎ 草稿' : '✎ Draft';
         draftBtn.onclick = () => {
+          item.archived = false;
           if (mockDrafts[item.id]) delete mockDrafts[item.id];
           else mockDrafts[item.id] = `Draft message in ${item.title}...`;
           addLog(`${item.title} -> draft ${mockDrafts[item.id] ? 'ON' : 'OFF'}`);
+          renderMockSidebarAndSim();
+          globalThis.__ptmodStickyBoard?.refresh?.();
+        };
+
+        const archBtn = document.createElement('button');
+        archBtn.type = 'button';
+        archBtn.className = 'demo-mini-btn' + (item.archived ? ' active-archived' : '');
+        archBtn.textContent = item.archived
+          ? (demoLang === 'zh' ? '恢复' : 'Restore')
+          : (demoLang === 'zh' ? '归档' : 'Archive');
+        archBtn.onclick = () => {
+          item.archived = !item.archived;
+          if (item.archived) delete mockDrafts[item.id];
+          addLog(`${item.title} -> ${item.archived ? 'archived (sidebar)' : 'restored'}`);
           renderMockSidebarAndSim();
           globalThis.__ptmodStickyBoard?.refresh?.();
         };
@@ -550,7 +571,8 @@
           mkBtn(demoLang === 'zh' ? '? 待选择' : '? Input', 'waiting', 'active-wait'),
           mkBtn(demoLang === 'zh' ? '✓ 已完成' : '✓ Done', 'unread', 'active-done'),
           draftBtn,
-          mkBtn(demoLang === 'zh' ? '空闲' : 'Idle', 'idle', '')
+          mkBtn(demoLang === 'zh' ? '空闲' : 'Idle', 'idle', ''),
+          archBtn
         );
 
         row.append(left, btns);
@@ -602,16 +624,34 @@
         const m = /^\/c\/(.+)$/.exec(to);
         if (m) selectConversation(m[1]);
       },
-      getSnapshot: () => ({
-        currentId,
-        byId: conversations,
-        projects: [],
-        allList: Object.values(conversations)
-      })
+      setConversationArchived: async (id, archived) => {
+        const target = conversations[id];
+        if (!target) return { ok: false, error: 'Conversation not found' };
+        target.archived = Boolean(archived);
+        if (target.archived) delete mockDrafts[id];
+        addLog(`${target.archived ? 'Archive' : 'Restore'} -> ${target.title}`);
+        renderMockSidebarAndSim();
+        return { ok: true };
+      },
+      getSnapshot: () => {
+        const byId = {};
+        const archivedById = {};
+        for (const [id, item] of Object.entries(conversations)) {
+          if (item.archived) archivedById[id] = item;
+          else byId[id] = item;
+        }
+        return {
+          currentId,
+          byId,
+          archivedById,
+          projects: [],
+          allList: Object.values(byId)
+        };
+      }
     };
 
     globalThis.__ptmodStickyBoardBoot = {
-      version: '0.2.0-demo',
+      version: '0.2.5-demo',
       initialState: createInitialBoard()
     };
 
