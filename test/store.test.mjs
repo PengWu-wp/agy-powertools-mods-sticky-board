@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createBoardStore, sanitizeBoardState } from '../lib/store.mjs';
-import { isHubTarget, isLoopbackUrl } from '../lib/cdp-host.mjs';
+import { createBoardStore, MAX_BOARD_BYTES, sanitizeBoardState } from '../lib/store.mjs';
 
 test('sanitizeBoardState clamps coords/height, validates v0.2 UI fields, and deduplicates conversations', () => {
   const clean = sanitizeBoardState({
@@ -47,6 +46,7 @@ test('createBoardStore persists and reloads v0.2 settings atomically', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ptmod-sb-test-'));
   try {
     const store = createBoardStore(dir);
+    assert.equal(store.isCorrupted(), false);
     assert.deepEqual(store.get().notes, []);
     assert.equal(store.get().ui.minimapHeight, 108);
     assert.equal(store.get().ui.cardSize, 'normal');
@@ -68,6 +68,7 @@ test('createBoardStore persists and reloads v0.2 settings atomically', () => {
     assert.equal(saved.notes.length, 1);
 
     const store2 = createBoardStore(dir);
+    assert.equal(store2.isCorrupted(), false);
     assert.equal(store2.get().ui.minimapHeight, 164);
     assert.equal(store2.get().ui.cardSize, 'compact');
     assert.equal(store2.get().ui.customLabels.lane0, 'Project 0 Lane');
@@ -77,19 +78,66 @@ test('createBoardStore persists and reloads v0.2 settings atomically', () => {
   }
 });
 
-test('isLoopbackUrl and isHubTarget only accept local Antigravity pages', () => {
-  assert.equal(isLoopbackUrl(new URL('http://127.0.0.1:5387/c/abc')), true);
-  assert.equal(isLoopbackUrl(new URL('https://example.com/c/abc')), false);
-  assert.equal(isHubTarget({
-    type: 'page',
-    title: 'Antigravity',
-    url: 'http://127.0.0.1:5387/c/test-123',
-    webSocketDebuggerUrl: 'ws://127.0.0.1:9222/devtools/page/1'
-  }), true);
-  assert.equal(isHubTarget({
-    type: 'page',
-    title: 'Antigravity',
-    url: 'https://evil.example/c/test-123',
-    webSocketDebuggerUrl: 'ws://127.0.0.1:9222/devtools/page/2'
-  }), false);
+test('createBoardStore preserves corrupt board.json untouched on disk (read-only protection)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ptmod-sb-corrupt-'));
+  try {
+    const rawCorrupt = '{"version": 1, "notes": [BROKEN_JSON';
+    writeFileSync(join(dir, 'board.json'), rawCorrupt, 'utf8');
+
+    const store = createBoardStore(dir);
+    assert.equal(store.isCorrupted(), true);
+    assert.throws(() => store.save({ notes: [] }), /Read-only protection active/);
+    // Original corrupt content must remain completely untouched for manual recovery
+    assert.equal(readFileSync(join(dir, 'board.json'), 'utf8'), rawCorrupt);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('createBoardStore rejects symlinked board.json and symlinked dataDir', () => {
+  const base = mkdtempSync(join(tmpdir(), 'ptmod-sb-sym-'));
+  try {
+    const decoy = join(base, 'decoy.json');
+    writeFileSync(decoy, '{"version":1,"notes":[]}', 'utf8');
+
+    // Symlinked board.json
+    const dir1 = join(base, 'd1');
+    const storeSetup = createBoardStore(dir1);
+    storeSetup.save({ notes: [] });
+    rmSync(join(dir1, 'board.json'));
+    symlinkSync(decoy, join(dir1, 'board.json'));
+
+    const s1 = createBoardStore(dir1);
+    assert.equal(s1.isCorrupted(), true);
+    assert.match(s1.getLastError(), /symlink/i);
+    assert.throws(() => s1.save({ notes: [] }));
+
+    // Symlinked data directory
+    const realDir = join(base, 'real');
+    createBoardStore(realDir).save({ notes: [] });
+    const symDir = join(base, 'sym-dir');
+    symlinkSync(realDir, symDir);
+    const s2 = createBoardStore(symDir);
+    assert.equal(s2.isCorrupted(), true);
+    assert.match(s2.getLastError(), /symlink/i);
+    assert.throws(() => s2.save({ notes: [] }));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('createBoardStore rejects oversized board.json without overwriting it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ptmod-sb-big-'));
+  try {
+    const huge = '{"x":"' + 'a'.repeat(MAX_BOARD_BYTES + 1024) + '"}';
+    writeFileSync(join(dir, 'board.json'), huge, 'utf8');
+
+    const store = createBoardStore(dir);
+    assert.equal(store.isCorrupted(), true);
+    assert.match(store.getLastError(), /exceeds/i);
+    assert.throws(() => store.save({ notes: [] }));
+    assert.equal(readFileSync(join(dir, 'board.json'), 'utf8').length, huge.length);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

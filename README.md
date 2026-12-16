@@ -95,10 +95,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
 ## 运行范围与安全披露
 
 1. **零客户端二进制修改**：不修改 `app.asar`、不修改 Antigravity 安装目录文件、不修改 `agy-powertools/` 任何文件。
-2. **零外部网络请求**：仅连接本机回环 `127.0.0.1` 的 Antigravity Electron 调试端口（复用 Powertools 开启的 `DevToolsActivePort`）。
-3. **零凭据读取**：不读取 OAuth Token、Refresh Token 或操作系统钥匙串。
-4. **私有本地数据隔离**：仅读写 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json`。
-5. **安全 DOM 渲染**：不使用 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `eval`，所有样式与 DOM 均严格隔离在 `.ptmod-sb-*` 命名空间。
+2. **零外部网络访问（仅本机回环）**：不连接任何外部域名；仅通过本机回环 `127.0.0.1` 的 `http://127.0.0.1:<port>/json/list`（`redirect: 'error'`）与经严格校验的 `ws://<loopback>:<port>/devtools/page/<id>` 接入 Antigravity（复用 Powertools 开启的 `DevToolsActivePort`），并在页面导航或执行上下文变更时立即 fail-closed 挂起直至重新校验主帧与同源性。
+3. **零凭据读取**：不读取 OAuth Token、Refresh Token 或操作系统钥匙串，主动排除登录/引导路由。
+4. **私有本地数据隔离与防损坏保护**：仅读写 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json`（原子写入、拒绝符号链接、文件损坏时进入只读保护不静默覆写）。
+5. **安全 DOM 渲染**：不使用 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `eval`，所有样式与挂载节点均隔离在 `data-agy-ext-root="agy-powertools-mods-sticky-board"` 与 `.ptmod-sb-*` 命名空间。
 
 > 注：Windows PowerShell 安装脚本按 Antigravity 与 Powertools 路径约定编写，尚未在物理 Windows 机器上实测，欢迎提交 Issue / PR 反馈。
 

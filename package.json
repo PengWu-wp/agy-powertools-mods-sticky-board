@@ -1,6 +1,6 @@
 {
   "name": "agy-powertools-mods-sticky-board",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "description": "A better way to pin Antigravity conversations — manage active parallel chats as live-status, one-click sticky notes on a 2D board with a sidebar minimap.",

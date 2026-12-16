@@ -92,10 +92,10 @@ Try creating mock conversations across the same or new projects, triggering **Ru
 ## Runtime Scope & Security Disclosure
 
 1. **Zero binary patching**: Never modifies `app.asar`, Antigravity installation files, or any files inside `agy-powertools/`.
-2. **Zero external network requests**: Connects exclusively to loopback `127.0.0.1` via Antigravity's local `DevToolsActivePort`.
-3. **Zero credential access**: Never reads OAuth tokens, refresh tokens, or OS keyrings.
-4. **Isolated local storage**: Persists state only in `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json`.
-5. **Safe DOM rendering**: Zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, or `eval`; all styles and DOM roots are namespaced under `.ptmod-sb-*`.
+2. **No external network access (loopback only)**: Never contacts any external host. Connects exclusively to loopback `http://127.0.0.1:<port>/json/list` (`redirect: 'error'`) and verified `ws://<loopback>:<port>/devtools/page/<id>` via Antigravity's local `DevToolsActivePort`, suspending fail-closed on navigation or execution context teardown until main-frame default context and origin are re-verified.
+3. **Zero credential access**: Never reads OAuth tokens, refresh tokens, or OS keyrings, and explicitly refuses auth/onboarding routes.
+4. **Isolated local storage with symlink & corruption protection**: Persists state only in `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json` using atomic writes, rejecting symlinks and preserving corrupted files read-only without silent overwrite.
+5. **Safe DOM rendering**: Zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, or `eval`; all styles and mounted roots are isolated under `data-agy-ext-root="agy-powertools-mods-sticky-board"` and `.ptmod-sb-*`.
 
 > Note: Windows PowerShell scripts follow standard Antigravity/Powertools paths and have not yet been verified on a physical Windows machine—issues and PRs are welcome.
 
