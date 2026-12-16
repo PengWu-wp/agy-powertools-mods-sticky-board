@@ -1,0 +1,94 @@
+# Sticky Board (`agy-powertools-mods-sticky-board`)
+
+[简体中文](./README.md) | **English** | [Agent Install Guide](./docs/INSTALL_AGENT.md)
+
+Pin parallel Antigravity conversations across projects onto a **2D draggable sticky-note board**, with a **resizable live minimap** sitting cleanly between `Powertools` and `Pinned` in the left sidebar.
+
+> Built as a zero-dependency companion mod for [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools).
+
+---
+
+## Quick Install
+
+> **Prerequisites**: [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools) installed (provides local `DevToolsActivePort`) and Node.js `>= 22`. No `npm install` or admin privileges required.
+
+### Option 1: Let Antigravity Install It Automatically (Recommended)
+
+Send this prompt directly to Antigravity (or Codex / Claude Code):
+
+> Please install Sticky Board for Antigravity from https://github.com/PengWu-wp/agy-powertools-mods-sticky-board. Read README_EN.md and docs/INSTALL_AGENT.md first, run the unified installer (no npm install needed), keep all existing plugins, accounts, and chats intact, and do not force-quit Antigravity. Verify the installed version and sidecar log, then let me know the result.
+
+See [docs/INSTALL_AGENT.md](./docs/INSTALL_AGENT.md) for the exact agent playbook.
+
+### Option 2: Command Line
+
+Clone the repo or download the ZIP, then run from the project directory:
+
+```sh
+# macOS / Linux
+sh ./install.sh
+```
+
+```powershell
+# Windows (PowerShell)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Antigravity typically starts the sidecar automatically within **2–3 seconds**. If the minimap doesn't appear right away, verify it's enabled under **Customizations** or restart Antigravity once your current task finishes.
+
+### Uninstall
+
+```sh
+# macOS / Linux (keeps board.json by default; pass --purge-data to remove data too)
+sh ~/.gemini/config/plugins/agy-powertools-mods-sticky-board/uninstall.sh
+```
+
+```powershell
+# Windows PowerShell (pass -PurgeData to remove board.json too)
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\agy-powertools-mods-sticky-board\uninstall.ps1"
+```
+
+---
+
+## Interactive Playground (Try Without Installing)
+
+- **Online Demo** (when GitHub Pages is enabled): https://pengwu-wp.github.io/agy-powertools-mods-sticky-board/demo/
+- **Local Demo**: open [demo/index.html](./demo/index.html) directly in any browser
+
+Try creating mock conversations across the same or new projects, triggering **Running / Needs Input / Done** live statuses, resizing the minimap, toggling compact cards, and testing one-click jump.
+
+---
+
+## Features
+
+- **Resizable Sidebar Minimap**:
+  - Mounts between `Powertools` and `Pinned`; drag the bottom edge to resize (`64px–260px`, double-click to reset) or collapse.
+  - Mirrors every sticky note's exact color and `(x, y)` coordinates in real time.
+  - **Unmistakable status glyphs**:
+    - **Blue spinning ring (`↻`) + shimmer**: AI is actively processing
+    - **Amber pulsing `?` badge**: Waiting for your choice or approval
+    - **Emerald `✓` checkmark badge**: Finished & ready to review (clears automatically once opened)
+    - **White outline**: Currently active conversation
+  - Hover any mini block for a preview tooltip; **click** to expand the board, **`⌘/Ctrl + click`** to jump straight to that chat.
+- **2D Interactive Sticky Board (click minimap or press `Alt+B`)**:
+  - **Smart Project Coloring**: Same-project chats automatically share a color; cross-project chats automatically pick an unused color.
+  - **Compact & Expanded Card Modes**: Toggle between full and compact cards with one click.
+  - **Customizable Guides**: Switch between **Dot Grid / 3 Lanes / Quadrants** and double-click any guide label to rename it.
+  - **One-Click Jump, Memos & Quick Notes**: Click any chat card to jump immediately; add inline memos, manual tags (`🔥 Urgent`, `⚠️ Blocked`, `👀 Review`, `✅ Done`), or double-click empty canvas space to drop standalone text notes.
+  - **Bilingual UI (EN / 中文)**: Auto-follows Antigravity / Powertools language, with a footer toggle.
+
+---
+
+## Runtime Scope & Security Disclosure
+
+1. **Zero binary patching**: Never modifies `app.asar`, Antigravity installation files, or any files inside `agy-powertools/`.
+2. **Zero external network requests**: Connects exclusively to loopback `127.0.0.1` via Antigravity's local `DevToolsActivePort`.
+3. **Zero credential access**: Never reads OAuth tokens, refresh tokens, or OS keyrings.
+4. **Isolated local storage**: Persists state only in `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json`.
+5. **Safe DOM rendering**: Zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, or `eval`; all styles and DOM roots are namespaced under `.ptmod-sb-*`.
+
+> Note: Windows PowerShell scripts follow standard Antigravity/Powertools paths and have not yet been verified on a physical Windows machine—issues and PRs are welcome.
+
+## License
+
+[MIT](./LICENSE)

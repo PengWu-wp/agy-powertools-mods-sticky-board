@@ -1,0 +1,97 @@
+# Sticky Board (`agy-powertools-mods-sticky-board`)
+
+**简体中文** | [English](./README_EN.md) | [Agent 自动安装指南](./docs/INSTALL_AGENT.md)
+
+把 Antigravity 跨 Project 的并行对话以 **2D 彩色便利贴** 的形式 Pin 到一张可自由拖拽的画板上，并在左侧栏 `Powertools` 与 `Pinned` 之间常驻一块可拖高的实时**微缩状态雷达（Minimap）**。
+
+> 作为 [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools) 社区伴生插件设计，零 npm 依赖、零修改客户端文件、即装即用。
+
+---
+
+## 快速安装
+
+> **环境前提**：已安装 [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools)（开启本机 `DevToolsActivePort`）及 Node.js `>= 22`（或客户端自带 `agy-node`），不需要 `npm install` 或管理员权限。
+
+### 方式一：发给 Antigravity 自动安装（推荐）
+
+把下面这段话直接发给你的 Antigravity（或 Codex / Claude Code）：
+
+> 请帮我安装 Sticky Board（Antigravity 2D 便签看板）：https://github.com/PengWu-wp/agy-powertools-mods-sticky-board 。先阅读 README.md 和 docs/INSTALL_AGENT.md，使用项目提供的统一安装脚本安装，不需要 npm install。保留其他插件、账户设置和聊天记录，不要强制退出当前客户端。安装后核对版本与 Sidecar 挂载日志并告诉我结果。
+
+完整规范与校验步骤见 [Agent 自动安装指南](./docs/INSTALL_AGENT.md)。
+
+### 方式二：命令行安装
+
+克隆仓库或下载 ZIP 解压后，在项目根目录运行：
+
+```sh
+# macOS / Linux
+sh ./install.sh
+```
+
+```powershell
+# Windows (PowerShell)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+安装完成后 Antigravity 通常会在 **2~3 秒内自动拉起 Sidecar** 并在左侧栏出现「便签板」微缩图；如未立即出现，在 Customizations 中确认启用或在当前任务结束后重启客户端即可。
+
+### 卸载
+
+```sh
+# macOS / Linux（默认保留 board.json 便签数据；加 --purge-data 一并删除）
+sh ~/.gemini/config/plugins/agy-powertools-mods-sticky-board/uninstall.sh
+```
+
+```powershell
+# Windows PowerShell（加 -PurgeData 一并删除便签数据）
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\agy-powertools-mods-sticky-board\uninstall.ps1"
+```
+
+---
+
+## 可交互演示游乐场（免安装试玩）
+
+- **在线试玩**（开启 GitHub Pages 后）：https://pengwu-wp.github.io/agy-powertools-mods-sticky-board/demo/
+- **本地试玩**：直接用浏览器打开仓库中的 [demo/index.html](./demo/index.html)
+
+你可以直接在假页面里：
+- 自由新建同项目 / 跨项目模拟对话并贴上画板，体验**同项目自动同色、跨项目自动分色**
+- 手动切换 **处理中 / 等待选择 / 已完成** 三种状态，观察左侧微缩图角标实时联动
+- 实测缩略图拖高、紧凑/展开两档卡片、自由拖拽、点击一键跳转、深浅主题与中英切换
+
+---
+
+## 核心特性
+
+- **左侧栏可调高微缩图雷达（Minimap）**：
+  - 挂载在左侧栏 `Powertools` 下方、`Pinned` 上方，支持底边**自由拖拽高度**（`64px–260px`，双击恢复默认）与一键折叠。
+  - 等比例实时呈现大白板上每张便签的颜色与 2D 空间坐标。
+  - **三态独立角标，一眼分辨状态**：
+    - **蓝色旋转加载环（`↻`）+ 扫光**：AI 正在处理中
+    - **琥珀橙色问号（`?`）+ 呼吸脉冲**：需要用户做选择 / 等待审批
+    - **翡翠绿色对勾（`✓`）**：已完成输出、等待查看（点进去后自动消掉）
+    - **高对比白色描边**：当前所在对话
+  - 悬停预览完整标题、Project 和备注；**普通点击**放大便签板，**`⌘/Ctrl + 点击`** 直接跳转。
+- **2D 交互便签白板（点击微缩图或按 `Alt+B` 呼出）**：
+  - **同项目自动同色，跨项目自动分色**：贴入同 Project 的对话默认继承该项目主色，新项目自动分配尚未被占用的颜色（也可随时手动改色）。
+  - **两档卡片尺寸**：支持 **展开卡片 / 紧凑卡片** 一键切换，并行几十个任务也不拥挤。
+  - **自由拖拽与自定义分区**：支持 **自由点阵 / 三栏引导 / 四象限** 底图，分区标题支持**双击自定义命名**；点击卡片本体瞬间切回该对话。
+  - **备注、手动标记与随手贴**：支持行内短备注、手动状态标记（`🔥 紧急` / `⚠️ 阻塞` / `👀 待看` / `✅ 完成`），以及双击画布空白处放一张纯文字随手贴。
+  - **中英双语自动跟随**：自动同步 Antigravity / Powertools 界面语言，也可在底栏手动切换 `中文 / EN`。
+
+---
+
+## 运行范围与安全披露
+
+1. **零客户端二进制修改**：不修改 `app.asar`、不修改 Antigravity 安装目录文件、不修改 `agy-powertools/` 任何文件。
+2. **零外部网络请求**：仅连接本机回环 `127.0.0.1` 的 Antigravity Electron 调试端口（复用 Powertools 开启的 `DevToolsActivePort`）。
+3. **零凭据读取**：不读取 OAuth Token、Refresh Token 或操作系统钥匙串。
+4. **私有本地数据隔离**：仅读写 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json`。
+5. **安全 DOM 渲染**：不使用 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `eval`，所有样式与 DOM 均严格隔离在 `.ptmod-sb-*` 命名空间。
+
+> 注：Windows PowerShell 安装脚本按 Antigravity 与 Powertools 路径约定编写，尚未在物理 Windows 机器上实测，欢迎提交 Issue / PR 反馈。
+
+## License
+
+[MIT](./LICENSE)

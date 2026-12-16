@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sticky Board — Interactive Demo Playground</title>
+  <style>
+    :root {
+      --bg: #0f1014;
+      --sidebar: #16171c;
+      --card: #1b1c22;
+      --border: rgba(255, 255, 255, 0.09);
+      --foreground: #f4f4f5;
+      --muted-foreground: #9ca3af;
+      --primary: #3b82f6;
+      --hover: rgba(255, 255, 255, 0.06);
+    }
+    html:not(.dark) {
+      --bg: #f8fafc;
+      --sidebar: #f1f5f9;
+      --card: #ffffff;
+      --border: rgba(15, 23, 42, 0.11);
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --hover: rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      background: var(--bg);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+
+    /* ---- Mock Antigravity Left Sidebar ---- */
+    .demo-sidebar {
+      width: 274px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 10px 0 24px;
+    }
+    .demo-window-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 2px 14px 10px;
+    }
+    .demo-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      opacity: 0.85;
+    }
+    .demo-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--foreground);
+      opacity: 0.85;
+      text-decoration: none;
+      cursor: default;
+    }
+    .demo-nav-item:hover { background: var(--hover); opacity: 1; }
+    .demo-section-head {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      padding: 12px 14px 4px;
+      letter-spacing: 0.02em;
+    }
+    .demo-proj-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      padding: 8px 14px 3px;
+    }
+    .demo-chat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 14px 6px 24px;
+      font-size: 12.5px;
+      color: var(--foreground);
+      opacity: 0.86;
+      cursor: pointer;
+      border-radius: 6px;
+      margin: 1px 6px;
+      text-decoration: none;
+    }
+    .demo-chat-row.pinned-row { padding-left: 12px; }
+    .demo-chat-row:hover { background: var(--hover); opacity: 1; }
+    .demo-chat-row.is-active {
+      background: rgba(59, 130, 246, 0.16);
+      opacity: 1;
+      font-weight: 500;
+    }
+    .demo-chat-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+    .demo-row-status {
+      font-size: 10.5px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .demo-row-status.running { color: #60a5fa; }
+    .demo-row-status.waiting { color: #f59e0b; }
+    .demo-row-status.unread  { color: #10b981; }
+
+    /* ---- Main Interactive Playground Pane ---- */
+    .demo-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .demo-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      flex-wrap: wrap;
+    }
+    .demo-topbar-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .demo-pill-proj {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+      white-space: nowrap;
+    }
+    .demo-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .demo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--foreground);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .demo-btn:hover { background: var(--hover); }
+    .demo-btn.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+    .demo-btn.primary:hover { background: #1d4ed8; }
+    .demo-btn.blue { border-color: rgba(59, 130, 246, 0.5); color: #60a5fa; }
+    .demo-btn.amber { border-color: rgba(245, 158, 11, 0.5); color: #f59e0b; }
+    .demo-btn.green { border-color: rgba(16, 185, 129, 0.5); color: #10b981; }
+
+    .demo-content {
+      padding: 22px 24px 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.9fr);
+      gap: 18px;
+      max-width: 1120px;
+    }
+    @media (max-width: 900px) {
+      .demo-content { grid-template-columns: 1fr; }
+    }
+    .demo-panel {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .demo-panel h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .demo-panel p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted-foreground);
+    }
+    .demo-sim-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .demo-sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+    }
+    .demo-sim-row-left {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .demo-sim-row-title {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .demo-sim-row-meta {
+      font-size: 11px;
+      color: var(--muted-foreground);
+    }
+    .demo-sim-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .demo-mini-btn {
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .demo-mini-btn:hover { background: var(--hover); }
+    .demo-mini-btn.active-run { background: rgba(59, 130, 246, 0.2); border-color: #3b82f6; color: #60a5fa; }
+    .demo-mini-btn.active-wait { background: rgba(245, 158, 11, 0.22); border-color: #f59e0b; color: #f59e0b; }
+    .demo-mini-btn.active-done { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #10b981; }
+
+    .demo-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .demo-form-row {
+      display: flex;
+      gap: 8px;
+    }
+    .demo-input, .demo-select {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--foreground);
+      font-size: 12.5px;
+      outline: none;
+      flex: 1;
+      min-width: 0;
+    }
+    .demo-input:focus, .demo-select:focus { border-color: var(--primary); }
+    .demo-log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--muted-foreground);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      max-height: 190px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .demo-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+    }
+    .demo-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <aside class="demo-sidebar" id="mock-sidebar">
+    <div class="demo-window-dots">
+      <span class="demo-dot" style="background:#ef4444;"></span>
+      <span class="demo-dot" style="background:#f59e0b;"></span>
+      <span class="demo-dot" style="background:#10b981;"></span>
+      <span style="margin-left:auto;font-size:11px;color:var(--muted-foreground);">Antigravity Mock</span>
+    </div>
+    <div data-testid="sidebar-navigation-items">
+      <a class="demo-nav-item" href="/automations" onclick="return false;">Automations</a>
+      <a class="demo-nav-item" href="/customizations" onclick="return false;">Customizations</a>
+      <span data-agy-powertools-root="management" class="demo-nav-item" style="color:#60a5fa;">⚡ Powertools</span>
+    </div>
+    <div id="sidebar-chats"></div>
+  </aside>
+
+  <main class="demo-main">
+    <header class="demo-topbar">
+      <div class="demo-topbar-title">
+        <strong id="active-chat-title" style="font-size:15px;">Conversation 0</strong>
+        <span class="demo-pill-proj" id="active-chat-proj">Project 0</span>
+      </div>
+      <div class="demo-actions">
+        <button class="demo-btn primary" id="btn-open-board">打开 2D 便签板 (Alt+B)</button>
+        <button class="demo-btn" id="btn-toggle-theme">深色 / 浅色</button>
+        <button class="demo-btn" id="btn-toggle-lang">中文 / EN</button>
+        <button class="demo-btn" id="btn-reset">重置演示</button>
+      </div>
+    </header>
+
+    <div class="demo-content">
+      <section class="demo-panel">
+        <h3>
+          <span id="sim-heading">1. 模拟后台对话状态变化（实时观察左侧微缩图）</span>
+        </h3>
+        <p id="sim-desc">
+          试着点击下面任意对话的状态按钮，立刻看左侧栏「便签板」微缩图上的角标变化，再点微缩图放大并点击便签一键跳转：
+        </p>
+        <div class="demo-legend">
+          <span class="demo-legend-item" style="color:#60a5fa;">↻ 蓝圈旋转 = AI 处理中</span>
+          <span class="demo-legend-item" style="color:#f59e0b;">? 橙色问号 = 等待选择/审批</span>
+          <span class="demo-legend-item" style="color:#10b981;">✓ 绿色对勾 = 已完成输出</span>
+        </div>
+        <div class="demo-sim-grid" id="sim-list"></div>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <section class="demo-panel">
+          <h3 id="create-heading">2. 新建模拟对话（体验同项目自动同色）</h3>
+          <p id="create-desc">
+            新建同项目对话（如 <code>Project 0</code>）贴入便签板会自动沿用暖黄色；新建跨项目对话会自动分配一个尚未被占用的颜色。
+          </p>
+          <form class="demo-form" id="create-form">
+            <div class="demo-form-row">
+              <select class="demo-select" id="input-proj">
+                <option value="Project 0">Project 0</option>
+                <option value="Project 1">Project 1</option>
+                <option value="Project 2">Project 2</option>
+                <option value="Project 3">Project 3 (New)</option>
+              </select>
+            </div>
+            <div class="demo-form-row">
+              <input class="demo-input" id="input-title" type="text" placeholder="输入模拟对话标题，例如：Conversation 7" required />
+              <button class="demo-btn primary" type="submit" id="btn-create-pin">创建并贴上板</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="demo-panel">
+          <h3 id="log-heading">3. 路由跳转与事件日志</h3>
+          <p id="log-desc">
+            提示：拖动左侧栏微缩图底边可自由调整高度；在大白板里可切换「紧凑 / 展开」卡片，或双击三栏标题自定义名称。
+          </p>
+          <div class="demo-log" id="event-log"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'ptmod-sticky-board-demo-v2';
+    const now = Date.now();
+    let demoLang = 'zh';
+    let currentId = 'conv-0';
+    let nextSeq = 7;
+
+    function createInitialConversations() {
+      const t0 = Date.now();
+      return {
+        'conv-0': { id: 'conv-0', title: 'Conversation 0', projectName: 'Project 0', pinned: true, status: 'idle', updatedAtMs: t0 - 120e3 },
+        'conv-1': { id: 'conv-1', title: 'Conversation 1', projectName: 'Project 0', pinned: false, status: 'running', updatedAtMs: t0 - 20e3 },
+        'conv-2': { id: 'conv-2', title: 'Conversation 2', projectName: 'Project 0', pinned: false, status: 'waiting', updatedAtMs: t0 - 45e3 },
+        'conv-3': { id: 'conv-3', title: 'Conversation 3', projectName: 'Project 0', pinned: false, status: 'idle', updatedAtMs: t0 - 3600e3 * 4 },
+        'conv-4': { id: 'conv-4', title: 'Conversation 4', projectName: 'Project 1', pinned: true, status: 'unread', updatedAtMs: t0 - 15e3 },
+        'conv-5': { id: 'conv-5', title: 'Conversation 5', projectName: 'Project 1', pinned: false, status: 'idle', updatedAtMs: t0 - 3600e3 * 9 },
+        'conv-6': { id: 'conv-6', title: 'Conversation 6', projectName: 'Project 2', pinned: true, status: 'idle', updatedAtMs: t0 - 600e3 }
+      };
+    }
+
+    function createInitialBoard() {
+      const t0 = Date.now();
+      return {
+        version: 1,
+        updatedAtMs: t0,
+        ui: {
+          minimapCollapsed: false,
+          minimapHeight: 118,
+          backgroundMode: 'lanes',
+          cardSize: 'normal',
+          language: 'auto',
+          customLabels: {}
+        },
+        notes: [
+          { id: 'conv:conv-0', kind: 'conversation', conversationId: 'conv-0', title: 'Conversation 0', projectName: 'Project 0', memo: 'Note for conversation 0', color: 'amber', tag: 'done', x: 0.16, y: 0.25, zIndex: 1, createdAtMs: t0 - 900e3, lastSeenAtMs: t0 },
+          { id: 'conv:conv-1', kind: 'conversation', conversationId: 'conv-1', title: 'Conversation 1', projectName: 'Project 0', memo: 'Running in background', color: 'amber', tag: '', x: 0.16, y: 0.56, zIndex: 2, createdAtMs: t0 - 800e3, lastSeenAtMs: t0 - 90e3 },
+          { id: 'conv:conv-2', kind: 'conversation', conversationId: 'conv-2', title: 'Conversation 2', projectName: 'Project 0', memo: 'Waiting for user choice', color: 'amber', tag: 'blocked', x: 0.49, y: 0.34, zIndex: 3, createdAtMs: t0 - 700e3, lastSeenAtMs: t0 - 120e3 },
+          { id: 'conv:conv-4', kind: 'conversation', conversationId: 'conv-4', title: 'Conversation 4', projectName: 'Project 1', memo: 'Finished, ready to review', color: 'sky', tag: 'review', x: 0.50, y: 0.68, zIndex: 4, createdAtMs: t0 - 600e3, lastSeenAtMs: t0 - 300e3 },
+          { id: 'conv:conv-6', kind: 'conversation', conversationId: 'conv-6', title: 'Conversation 6', projectName: 'Project 2', memo: 'Follow up later', color: 'violet', tag: '', x: 0.83, y: 0.34, zIndex: 5, createdAtMs: t0 - 500e3, lastSeenAtMs: t0 }
+        ]
+      };
+    }
+
+    let conversations = createInitialConversations();
+    const logEl = document.getElementById('event-log');
+    function addLog(msg) {
+      const ts = new Date().toLocaleTimeString();
+      logEl.textContent = `[${ts}] ${msg}\n` + logEl.textContent;
+    }
+
+    function renderMockSidebarAndSim() {
+      const active = conversations[currentId];
+      document.getElementById('active-chat-title').textContent = active ? active.title : currentId;
+      document.getElementById('active-chat-proj').textContent = active?.projectName || 'Workspace';
+
+      // Render mock sidebar chats
+      const host = document.getElementById('sidebar-chats');
+      host.textContent = '';
+
+      const pinnedHead = document.createElement('div');
+      pinnedHead.className = 'demo-section-head';
+      pinnedHead.textContent = 'Pinned';
+      host.appendChild(pinnedHead);
+
+      for (const item of Object.values(conversations).filter((c) => c.pinned)) {
+        host.appendChild(makeSidebarRow(item, true));
+      }
+
+      const projHead = document.createElement('div');
+      projHead.className = 'demo-section-head';
+      projHead.textContent = 'Projects';
+      host.appendChild(projHead);
+
+      const byProj = new Map();
+      for (const item of Object.values(conversations)) {
+        const p = item.projectName || 'Other';
+        if (!byProj.has(p)) byProj.set(p, []);
+        byProj.get(p).push(item);
+      }
+      for (const [proj, list] of byProj) {
+        const pTitle = document.createElement('div');
+        pTitle.className = 'demo-proj-head';
+        pTitle.textContent = `📁 ${proj}`;
+        host.appendChild(pTitle);
+        for (const item of list) host.appendChild(makeSidebarRow(item, false));
+      }
+
+      // Render simulator rows
+      const simList = document.getElementById('sim-list');
+      simList.textContent = '';
+      for (const item of Object.values(conversations)) {
+        const row = document.createElement('div');
+        row.className = 'demo-sim-row';
+
+        const left = document.createElement('div');
+        left.className = 'demo-sim-row-left';
+        const title = document.createElement('div');
+        title.className = 'demo-sim-row-title';
+        title.textContent = item.title;
+        const meta = document.createElement('div');
+        meta.className = 'demo-sim-row-meta';
+        meta.textContent = `${item.projectName}${item.id === currentId ? (demoLang === 'zh' ? ' · 当前所在' : ' · Active') : ''}`;
+        left.append(title, meta);
+
+        const btns = document.createElement('div');
+        btns.className = 'demo-sim-btns';
+
+        const mkBtn = (label, nextSt, activeCls) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'demo-mini-btn' + (item.status === nextSt ? ` ${activeCls}` : '');
+          b.textContent = label;
+          b.onclick = () => {
+            item.status = nextSt;
+            item.updatedAtMs = Date.now();
+            addLog(`${item.title} -> ${nextSt}`);
+            renderMockSidebarAndSim();
+            globalThis.__ptmodStickyBoard?.refresh?.();
+          };
+          return b;
+        };
+
+        btns.append(
+          mkBtn(demoLang === 'zh' ? '↻ 处理中' : '↻ Run', 'running', 'active-run'),
+          mkBtn(demoLang === 'zh' ? '? 待选择' : '? Input', 'waiting', 'active-wait'),
+          mkBtn(demoLang === 'zh' ? '✓ 已完成' : '✓ Done', 'unread', 'active-done'),
+          mkBtn(demoLang === 'zh' ? '空闲' : 'Idle', 'idle', '')
+        );
+
+        row.append(left, btns);
+        simList.appendChild(row);
+      }
+    }
+
+    function makeSidebarRow(item, isPinned) {
+      const a = document.createElement('a');
+      a.className = `demo-chat-row${isPinned ? ' pinned-row' : ''}${item.id === currentId ? ' is-active' : ''}`;
+      a.href = `/c/${item.id}`;
+      a.dataset.cascadeId = item.id;
+      const tSpan = document.createElement('span');
+      tSpan.className = 'demo-chat-title';
+      tSpan.textContent = item.title;
+      a.appendChild(tSpan);
+
+      if (item.status !== 'idle') {
+        const st = document.createElement('span');
+        st.className = `demo-row-status ${item.status}`;
+        st.textContent = item.status === 'running' ? '↻' : item.status === 'waiting' ? '?' : '✓';
+        a.appendChild(st);
+      }
+
+      a.onclick = (e) => {
+        e.preventDefault();
+        selectConversation(item.id);
+      };
+      return a;
+    }
+
+    function selectConversation(id) {
+      if (!conversations[id]) return;
+      currentId = id;
+      if (conversations[id].status === 'unread') {
+        conversations[id].status = 'idle';
+      }
+      addLog(`Navigate -> /c/${id} (${conversations[id].title})`);
+      renderMockSidebarAndSim();
+      globalThis.__ptmodStickyBoard?.refresh?.();
+    }
+
+    globalThis.__ptmodStickyBoardMock = {
+      disableStorage: true,
+      getLanguage: () => (demoLang === 'zh' ? 'zh-CN' : 'en-US'),
+      getCurrentId: () => currentId,
+      navigate: (to) => {
+        const m = /^\/c\/(.+)$/.exec(to);
+        if (m) selectConversation(m[1]);
+      },
+      getSnapshot: () => ({
+        currentId,
+        byId: conversations,
+        projects: [],
+        allList: Object.values(conversations)
+      })
+    };
+
+    globalThis.__ptmodStickyBoardBoot = {
+      version: '0.2.0-demo',
+      initialState: createInitialBoard()
+    };
+
+    document.getElementById('btn-open-board').onclick = () => globalThis.__ptmodStickyBoard?.open?.();
+    document.getElementById('btn-toggle-theme').onclick = () => {
+      document.documentElement.classList.toggle('dark');
+      addLog(`Theme -> ${document.documentElement.classList.contains('dark') ? 'Dark' : 'Light'}`);
+    };
+    document.getElementById('btn-toggle-lang').onclick = () => {
+      demoLang = demoLang === 'zh' ? 'en' : 'zh';
+      document.documentElement.lang = demoLang === 'zh' ? 'zh-CN' : 'en';
+      renderMockSidebarAndSim();
+      globalThis.__ptmodStickyBoard?.refresh?.();
+      addLog(`Language -> ${demoLang}`);
+    };
+    document.getElementById('btn-reset').onclick = () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      conversations = createInitialConversations();
+      currentId = 'conv-0';
+      globalThis.__ptmodStickyBoard?.syncState?.({ ...createInitialBoard(), updatedAtMs: Date.now() + 5000 });
+      renderMockSidebarAndSim();
+      globalThis.__ptmodStickyBoard?.refresh?.();
+      addLog('Demo state reset');
+    };
+
+    document.getElementById('create-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById('input-title');
+      const proj = document.getElementById('input-proj').value;
+      const title = titleInput.value.trim();
+      if (!title) return;
+      const id = `conv-custom-${++nextSeq}`;
+      conversations[id] = {
+        id,
+        title,
+        projectName: proj,
+        pinned: false,
+        status: 'idle',
+        updatedAtMs: Date.now()
+      };
+      titleInput.value = '';
+      currentId = id;
+      renderMockSidebarAndSim();
+      globalThis.__ptmodStickyBoard?.refresh?.();
+      // Pin the newly created conversation directly onto the board using same-project coloring
+      const addBtn = document.querySelector('[data-ptmod-sticky-board="sidebar"] .ptmod-sb-icon-btn');
+      if (addBtn) addBtn.click();
+      addLog(`Created & pinned "${title}" (${proj})`);
+    });
+
+    renderMockSidebarAndSim();
+    addLog('Sticky Board Interactive Demo Ready — click minimap or press Alt+B');
+  </script>
+  <script src="../lib/renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "command": "node",
+  "args": [
+    "main.mjs"
+  ],
+  "env": {
+    "NODE_USE_ENV_PROXY": "0"
+  },
+  "restart_policy": "always",
+  "display_name": "Sticky Board",
+  "description": "2D draggable sticky-note conversation board with sidebar minimap and one-click navigation.",
+  "has_web_ui": false
+}
