@@ -40,9 +40,11 @@ const filesToCopy = [
   'docs/INSTALL_AGENT.md',
   'lib/store.mjs',
   'lib/cdp-host.mjs',
+  'lib/updater.mjs',
   'lib/renderer.js',
   'scripts/install.mjs',
   'scripts/uninstall.mjs',
+  'scripts/build-release-bundle.mjs',
   'sidecars/sticky-board/sidecar.json',
   'sidecars/sticky-board/main.mjs'
 ];

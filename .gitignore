@@ -3,4 +3,5 @@ Thumbs.db
 *.log
 *.tmp
 node_modules/
+dist/
 .sticky-board-install.json

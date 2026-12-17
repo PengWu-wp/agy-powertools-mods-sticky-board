@@ -91,7 +91,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
   - **备注、手动标记与随手贴**：支持行内短备注、手动状态标记（`🔥 紧急` / `⚠️ 阻塞` / `👀 待看` / `✅ 完成`），以及双击画布空白处放一张纯文字随手贴。
   - **卡片内直接 Fork 分支与原生重命名**：悬停对话便签即可一键 Fork 出新分支对话（自动追加 `fork` / `fork 2` 后缀，在原卡片旁错位贴出并复用颜色、标签与 Project，备注保持清爽留空，底部提供一键跳转提示）；点击卡片 `✏️` 可直接同步修改 Antigravity 原对话标题与本地备注。
   - **卡片内直接归档（Archive）与 5.5 秒撤销**：悬停对话便签即可一键归档原 Antigravity 对话并自动移出便签板，底部弹出 5.5 秒「撤销」提示支持原位恢复；对运行中 / 待选择 / 有草稿的对话自动启用二段防误触确认；若原对话在左侧栏被手动归档，卡片自动标灰并支持一键恢复。
-  - **原生 SSH / WSL 远端窗口自动分板隔离**：无需在远端服务器安装任何文件，自动识别本地窗口与各 SSH / WSL 远端窗口，每台主机拥有独立便签板（独立存于 `scopes/`）并带环境标，远端对话状态监测、一键跳转与归档零延迟、互不串台。
+  - **原生 SSH / WSL 远端窗口自动分板隔离**：无需在远端服务器安装任何文件，自动识别本地窗口与各 SSH / WSL 远端窗口，每台主机拥有独立便签板（独立存于 `scopes/`）并带环境标，远端对话状态监测、一键跳转、Fork 与归档零延迟、互不串台。
+  - **内置安全检查更新与零重启一键热升级**：每 6 小时自动轻量检查 GitHub 最新版本（遇 API 限流自动回退网页重定向，断网静默不扰民），白板底栏亦支持随时手动点「检查更新」；发现新版时微缩图亮起 `↑ 新版` 徽标、白板底栏展示更新条，支持**跳过此版本**或**一键更新**（强制 SHA-256 校验 + 白名单文件原子替换，Sidecar 自动重启热重载，全程无需重启 Antigravity、不碰个人便签数据）。
   - **深浅主题与中英双语自动跟随**：自动感知 Antigravity 深色 / 浅色主题（含 Tailwind `oklch` / 透明背景与系统主题切换），并同步界面语言，也可在底栏手动切换 `中文 / EN`。
 
 ---
@@ -99,9 +100,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
 ## 运行范围与安全披露
 
 1. **零客户端二进制修改**：不修改 `app.asar`、不修改 Antigravity 安装目录文件、不修改 `agy-powertools/` 任何文件。
-2. **零外部网络访问（仅本机回环）**：不连接任何外部域名；仅通过本机回环 `127.0.0.1` 的 `http://127.0.0.1:<port>/json/list`（`redirect: 'error'`）与经严格校验的 `ws://<loopback>:<port>/devtools/page/<id>` 接入 Antigravity（复用 Powertools 开启的 `DevToolsActivePort`），并在页面导航或执行上下文变更时立即 fail-closed 挂起直至重新校验主帧与同源性。
+2. **最小化网络访问与强制 SHA-256 校验**：
+   - 正常运行时仅连接本机回环 `127.0.0.1` 的 `http://127.0.0.1:<port>/json/list`（`redirect: 'error'`）与经严格校验的 `ws://<loopback>:<port>/devtools/page/<id>` 接入 Antigravity（复用 Powertools 开启的 `DevToolsActivePort`），并在页面导航或执行上下文变更时立即 fail-closed 挂起直至重新校验主帧与同源性。
+   - **唯一外网用途为版本更新**：仅连接 GitHub 官方发布域名（`https://api.github.com/repos/PengWu-wp/agy-powertools-mods-sticky-board/releases/latest`、`https://github.com/PengWu-wp/agy-powertools-mods-sticky-board/releases/...` 及 `https://*.githubusercontent.com`），绝不静默下载或执行代码；仅在用户主动点击「一键更新」时下载发布包，并强制校验 `SHA-256`、文件白名单与版本清单后原子写入插件目录。
 3. **零凭据读取**：不读取 OAuth Token、Refresh Token 或操作系统钥匙串，主动排除登录/引导路由。
-4. **私有本地数据隔离与防损坏保护**：仅读写 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/`（本地窗口为 `board.json`，SSH/WSL 远端窗口按主机隔离存放于 `scopes/`；原子写入、拒绝符号链接、文件损坏时进入只读保护不静默覆写）。
+4. **私有本地数据隔离与防损坏保护**：仅读写 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/`（本地窗口为 `board.json`，SSH/WSL 远端窗口按主机隔离存放于 `scopes/`，更新检查缓存与跳过版本存放于 `update-check.json`；全部原子写入、拒绝符号链接、文件损坏时进入只读保护不静默覆写）。
 5. **安全 DOM 渲染**：不使用 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `eval`，所有样式与挂载节点均隔离在 `data-agy-ext-root="agy-powertools-mods-sticky-board"` 与 `.ptmod-sb-*` 命名空间。
 
 > 注：Windows PowerShell 安装脚本按 Antigravity 与 Powertools 路径约定编写，尚未在物理 Windows 机器上实测，欢迎提交 Issue / PR 反馈。

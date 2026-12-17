@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createScopedBoardStoreManager, defaultDataDir } from '../../lib/store.mjs';
 import { startStickyBoardHost } from '../../lib/cdp-host.mjs';
+import { createUpdateManager } from '../../lib/updater.mjs';
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readVersion = () => {
@@ -10,21 +11,49 @@ const readVersion = () => {
     const pkg = JSON.parse(readFileSync(join(rootDir, 'plugin.json'), 'utf8'));
     if (pkg?.version) return String(pkg.version);
   } catch {}
-  return '0.2.4';
+  return '0.3.0';
 };
 
+const log = (msg) => console.log(`[sticky-board] ${new Date().toISOString()} ${msg}`);
 const dataDir = process.env.PTMOD_STICKY_BOARD_DATA_DIR || defaultDataDir();
 const storeManager = createScopedBoardStoreManager(dataDir);
 
-const host = startStickyBoardHost({
+let host = null;
+let restartingForUpdate = false;
+
+const updateManager = createUpdateManager({
+  dataDir,
+  targetDir: rootDir,
+  getVersion: readVersion,
+  onLog: log,
+  onStateChange: (state) => {
+    host?.broadcastUpdateState?.(state);
+  },
+  onInstalled: (newVersion) => {
+    if (restartingForUpdate) return;
+    restartingForUpdate = true;
+    log(`Installed v${newVersion}; restarting sidecar so Antigravity loads the new version...`);
+    setTimeout(async () => {
+      try { updateManager.stop(); } catch {}
+      try { await host?.stop({ disposeUi: false }); } catch {}
+      process.exit(0);
+    }, 450);
+  }
+});
+
+host = startStickyBoardHost({
   storeManager,
+  updateManager,
   version: readVersion(),
   getVersion: readVersion,
-  onLog: (msg) => console.log(`[sticky-board] ${new Date().toISOString()} ${msg}`)
+  onLog: log
 });
+
+updateManager.startSchedule({ initialDelayMs: 10_000 });
 
 const shutdown = async (signal) => {
   console.log(`[sticky-board] Received ${signal}, cleaning up...`);
+  try { updateManager.stop(); } catch {}
   try {
     await host.stop({ disposeUi: true });
   } catch {}

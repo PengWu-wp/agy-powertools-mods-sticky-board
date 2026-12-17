@@ -663,6 +663,28 @@
         renderMockSidebarAndSim();
         return { ok: true, conversationId: newId, title: newTitle };
       },
+      handleUpdateRpc: (method) => {
+        if (method === 'update.check' || method === 'update.status') {
+          addLog('Update check -> already up to date (demo)');
+          return {
+            ok: true,
+            state: {
+              status: 'current',
+              currentVersion: '0.3.0-demo',
+              version: '0.3.0',
+              releaseUrl: 'https://github.com/PengWu-wp/agy-powertools-mods-sticky-board/releases',
+              notes: '',
+              canInstall: false,
+              dismissedVersion: '',
+              checking: false,
+              installing: false,
+              installPhase: '',
+              error: ''
+            }
+          };
+        }
+        return { ok: true };
+      },
       getSnapshot: () => {
         const byId = {};
         const archivedById = {};
@@ -681,7 +703,7 @@
     };
 
     globalThis.__ptmodStickyBoardBoot = {
-      version: '0.2.7-demo',
+      version: '0.3.0-demo',
       initialState: createInitialBoard()
     };
 
