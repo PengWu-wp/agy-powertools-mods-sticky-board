@@ -64,7 +64,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
 - **Online Demo** (when GitHub Pages is enabled): https://pengwu-wp.github.io/agy-powertools-mods-sticky-board/demo/
 - **Local Demo**: open [demo/index.html](./demo/index.html) directly in any browser
 
-Try creating mock conversations across the same or new projects, triggering **Running / Needs Input / Done / Draft / Archived** live statuses, forking/renaming/archiving notes directly on the board with one-click Undo, resizing the minimap, toggling compact cards, and testing one-click jump.
+Try dragging mock sidebar chats directly onto the minimap, creating conversations across projects, triggering **Running / Needs Input / Done / Draft / Archived** live statuses, forking/renaming/archiving notes directly on the board with one-click Undo, resizing the minimap, toggling compact cards, and testing one-click jump.
 
 ---
 
@@ -80,6 +80,7 @@ Try creating mock conversations across the same or new projects, triggering **Ru
     - **Indigo pencil (`✎`) badge**: Unsent draft sitting in the composer (persists across chat switches with hover & card preview)
     - **White outline**: Currently active conversation
   - Hover any mini block for a preview tooltip; **click** to expand the board, **`⌘/Ctrl + click`** to jump straight to that chat.
+  - **Drag-to-Pin Anywhere**: Drag any conversation directly from the Antigravity sidebar onto the minimap to pin (or reposition) it at the exact dropped `(x, y)` spot; when scrolled deep down the sidebar with the minimap off-screen, a floating drop dock automatically slides in at the top of the sidebar; the right-hand "Add Chat" drawer on the expanded 2D board also supports direct drag-and-drop placement.
 - **2D Interactive Sticky Board (click minimap or press `Alt+B`)**:
   - **Smart Project Coloring**: Same-project chats automatically share a color; cross-project chats automatically pick an unused color.
   - **Compact & Expanded Card Modes**: Toggle between full and compact cards with one click.
@@ -88,7 +89,7 @@ Try creating mock conversations across the same or new projects, triggering **Ru
   - **Direct Fork & Native Rename**: Hover any chat card to fork the underlying conversation right onto the board (automatically suffixed with `fork` / `fork 2`, placed neatly beside the source card inheriting its color, tag, and project with a clean empty memo, plus a one-click jump toast); click `✏️` on any chat card to rename the real Antigravity conversation title alongside its local memo.
   - **Direct Conversation Archive & 5.5s Undo**: Archive Antigravity conversations straight from a sticky card's hover pill (automatically removing the note from the board) with a 5.5-second **Undo** toast that restores both the chat and the note in place; active (`Running` / `Needs Input`) or drafted chats require a two-step confirmation; externally archived chats are visually flagged and restorable with one click.
   - **Native SSH & WSL Remote Window Isolation**: Zero remote installation needed—automatically detects local vs. SSH/WSL remote Antigravity windows, isolates each host into its own scoped board under `scopes/`, shows a subtle remote scope pill, and keeps live status tracking, one-click jump, and archiving working natively per host.
-  - **Bilingual UI (EN / 中文)**: Auto-follows Antigravity / Powertools language, with a footer toggle.
+  - **Auto Light/Dark Theme & Bilingual UI (EN / 中文)**: Automatically follows Antigravity's Light/Dark theme (with full `rgb`/`oklch`/`srgb` luminance probing and live switching) and language, with a footer `EN / 中文` toggle.
 
 ---
 
