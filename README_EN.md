@@ -64,7 +64,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
 - **Online Demo** (when GitHub Pages is enabled): https://pengwu-wp.github.io/agy-powertools-mods-sticky-board/demo/
 - **Local Demo**: open [demo/index.html](./demo/index.html) directly in any browser
 
-Try creating mock conversations across the same or new projects, triggering **Running / Needs Input / Done / Draft / Archived** live statuses, archiving notes with one-click Undo, resizing the minimap, toggling compact cards, and testing one-click jump.
+Try creating mock conversations across the same or new projects, triggering **Running / Needs Input / Done / Draft / Archived** live statuses, forking/renaming/archiving notes directly on the board with one-click Undo, resizing the minimap, toggling compact cards, and testing one-click jump.
 
 ---
 
@@ -85,6 +85,7 @@ Try creating mock conversations across the same or new projects, triggering **Ru
   - **Compact & Expanded Card Modes**: Toggle between full and compact cards with one click.
   - **Customizable Guides**: Switch between **Dot Grid / 3 Lanes / Quadrants** and double-click any guide label to rename it.
   - **One-Click Jump, Memos & Quick Notes**: Click any chat card to jump immediately; add inline memos, manual tags (`🔥 Urgent`, `⚠️ Blocked`, `👀 Review`, `✅ Done`), or double-click empty canvas space to drop standalone text notes.
+  - **Direct Fork & Native Rename**: Hover any chat card to fork the underlying conversation right onto the board (automatically suffixed with `fork` / `fork 2`, placed neatly beside the source card inheriting its color, tag, and project with a clean empty memo, plus a one-click jump toast); click `✏️` on any chat card to rename the real Antigravity conversation title alongside its local memo.
   - **Direct Conversation Archive & 5.5s Undo**: Archive Antigravity conversations straight from a sticky card's hover pill (automatically removing the note from the board) with a 5.5-second **Undo** toast that restores both the chat and the note in place; active (`Running` / `Needs Input`) or drafted chats require a two-step confirmation; externally archived chats are visually flagged and restorable with one click.
   - **Native SSH & WSL Remote Window Isolation**: Zero remote installation needed—automatically detects local vs. SSH/WSL remote Antigravity windows, isolates each host into its own scoped board under `scopes/`, shows a subtle remote scope pill, and keeps live status tracking, one-click jump, and archiving working natively per host.
   - **Bilingual UI (EN / 中文)**: Auto-follows Antigravity / Powertools language, with a footer toggle.
@@ -96,7 +97,7 @@ Try creating mock conversations across the same or new projects, triggering **Ru
 1. **Zero binary patching**: Never modifies `app.asar`, Antigravity installation files, or any files inside `agy-powertools/`.
 2. **No external network access (loopback only)**: Never contacts any external host. Connects exclusively to loopback `http://127.0.0.1:<port>/json/list` (`redirect: 'error'`) and verified `ws://<loopback>:<port>/devtools/page/<id>` via Antigravity's local `DevToolsActivePort`, suspending fail-closed on navigation or execution context teardown until main-frame default context and origin are re-verified.
 3. **Zero credential access**: Never reads OAuth tokens, refresh tokens, or OS keyrings, and explicitly refuses auth/onboarding routes.
-4. **Isolated local storage with symlink & corruption protection**: Persists state only in `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json` using atomic writes, rejecting symlinks and preserving corrupted files read-only without silent overwrite.
+4. **Isolated local storage with symlink & corruption protection**: Persists state only under `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/` (`board.json` for local windows and per-host files under `scopes/` for SSH/WSL) using atomic writes, rejecting symlinks and preserving corrupted files read-only without silent overwrite.
 5. **Safe DOM rendering**: Zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, or `eval`; all styles and mounted roots are isolated under `data-agy-ext-root="agy-powertools-mods-sticky-board"` and `.ptmod-sb-*`.
 
 > Note: Windows PowerShell scripts follow standard Antigravity/Powertools paths and have not yet been verified on a physical Windows machine—issues and PRs are welcome.

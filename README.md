@@ -67,7 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
 你可以直接在假页面里：
 - 自由新建同项目 / 跨项目模拟对话并贴上画板，体验**同项目自动同色、跨项目自动分色**
 - 手动切换 **处理中 / 等待选择 / 已完成 / 草稿 / 归档** 状态，观察左侧微缩图角标与白板归档撤销实时联动
-- 实测缩略图拖高、紧凑/展开两档卡片、自由拖拽、点击一键跳转、卡片内直接归档与撤销、深浅主题与中英切换
+- 实测缩略图拖高、紧凑/展开两档卡片、自由拖拽、点击一键跳转、卡片内直接 Fork 分支 / 同步改名 / 归档与撤销、深浅主题与中英切换
 
 ---
 
@@ -88,6 +88,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
   - **两档卡片尺寸**：支持 **展开卡片 / 紧凑卡片** 一键切换，并行几十个任务也不拥挤。
   - **自由拖拽与自定义分区**：支持 **自由点阵 / 三栏引导 / 四象限** 底图，分区标题支持**双击自定义命名**；点击卡片本体瞬间切回该对话。
   - **备注、手动标记与随手贴**：支持行内短备注、手动状态标记（`🔥 紧急` / `⚠️ 阻塞` / `👀 待看` / `✅ 完成`），以及双击画布空白处放一张纯文字随手贴。
+  - **卡片内直接 Fork 分支与原生重命名**：悬停对话便签即可一键 Fork 出新分支对话（自动追加 `fork` / `fork 2` 后缀，在原卡片旁错位贴出并复用颜色、标签与 Project，备注保持清爽留空，底部提供一键跳转提示）；点击卡片 `✏️` 可直接同步修改 Antigravity 原对话标题与本地备注。
   - **卡片内直接归档（Archive）与 5.5 秒撤销**：悬停对话便签即可一键归档原 Antigravity 对话并自动移出便签板，底部弹出 5.5 秒「撤销」提示支持原位恢复；对运行中 / 待选择 / 有草稿的对话自动启用二段防误触确认；若原对话在左侧栏被手动归档，卡片自动标灰并支持一键恢复。
   - **原生 SSH / WSL 远端窗口自动分板隔离**：无需在远端服务器安装任何文件，自动识别本地窗口与各 SSH / WSL 远端窗口，每台主机拥有独立便签板（独立存于 `scopes/`）并带环境标，远端对话状态监测、一键跳转与归档零延迟、互不串台。
   - **中英双语自动跟随**：自动同步 Antigravity / Powertools 界面语言，也可在底栏手动切换 `中文 / EN`。
@@ -99,7 +100,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
 1. **零客户端二进制修改**：不修改 `app.asar`、不修改 Antigravity 安装目录文件、不修改 `agy-powertools/` 任何文件。
 2. **零外部网络访问（仅本机回环）**：不连接任何外部域名；仅通过本机回环 `127.0.0.1` 的 `http://127.0.0.1:<port>/json/list`（`redirect: 'error'`）与经严格校验的 `ws://<loopback>:<port>/devtools/page/<id>` 接入 Antigravity（复用 Powertools 开启的 `DevToolsActivePort`），并在页面导航或执行上下文变更时立即 fail-closed 挂起直至重新校验主帧与同源性。
 3. **零凭据读取**：不读取 OAuth Token、Refresh Token 或操作系统钥匙串，主动排除登录/引导路由。
-4. **私有本地数据隔离与防损坏保护**：仅读写 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/board.json`（原子写入、拒绝符号链接、文件损坏时进入只读保护不静默覆写）。
+4. **私有本地数据隔离与防损坏保护**：仅读写 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-sticky-board/`（本地窗口为 `board.json`，SSH/WSL 远端窗口按主机隔离存放于 `scopes/`；原子写入、拒绝符号链接、文件损坏时进入只读保护不静默覆写）。
 5. **安全 DOM 渲染**：不使用 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `eval`，所有样式与挂载节点均隔离在 `data-agy-ext-root="agy-powertools-mods-sticky-board"` 与 `.ptmod-sb-*` 命名空间。
 
 > 注：Windows PowerShell 安装脚本按 Antigravity 与 Powertools 路径约定编写，尚未在物理 Windows 机器上实测，欢迎提交 Issue / PR 反馈。

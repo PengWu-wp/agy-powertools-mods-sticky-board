@@ -633,6 +633,36 @@
         renderMockSidebarAndSim();
         return { ok: true };
       },
+      renameConversation: async (id, title) => {
+        const target = conversations[id];
+        if (!target) return { ok: false, error: 'Conversation not found' };
+        const next = String(title || '').trim();
+        if (!next) return { ok: false, error: 'Title cannot be empty' };
+        const prev = target.title;
+        target.title = next;
+        target.updatedAtMs = Date.now();
+        addLog(`Rename -> "${prev}" => "${next}"`);
+        renderMockSidebarAndSim();
+        return { ok: true, title: next };
+      },
+      forkConversation: async (sourceId, { title } = {}) => {
+        const src = conversations[sourceId];
+        if (!src) return { ok: false, error: 'Source conversation not found' };
+        const newId = `conv-fork-${++nextSeq}`;
+        const newTitle = String(title || `${src.title} fork`).trim();
+        conversations[newId] = {
+          id: newId,
+          title: newTitle,
+          projectName: src.projectName,
+          pinned: false,
+          archived: false,
+          status: 'idle',
+          updatedAtMs: Date.now()
+        };
+        addLog(`Fork -> "${src.title}" => "${newTitle}"`);
+        renderMockSidebarAndSim();
+        return { ok: true, conversationId: newId, title: newTitle };
+      },
       getSnapshot: () => {
         const byId = {};
         const archivedById = {};
@@ -651,7 +681,7 @@
     };
 
     globalThis.__ptmodStickyBoardBoot = {
-      version: '0.2.5-demo',
+      version: '0.2.6-demo',
       initialState: createInitialBoard()
     };
 
