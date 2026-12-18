@@ -161,7 +161,43 @@ test('createScopedBoardStoreManager isolates local, SSH, and WSL scopes safely w
     assert.equal(mgr.forScope('local').reload().notes[0].conversationId, 'local-1');
     assert.equal(mgr.forScope('ssh:dev-host-a').reload().notes[0].conversationId, 'remote-1');
     assert.equal(mgr.forScope('ssh:../../etc/passwd').reload().notes[0].conversationId, 'remote-2');
+
+    // listLegacyScopes returns non-empty remote scopes with preserved host metadata
+    const legacy = mgr.listLegacyScopes();
+    assert.equal(legacy.length, 2);
+    const devScope = legacy.find((s) => s.host === 'dev-host-a');
+    assert.ok(devScope);
+    assert.equal(devScope.kind, 'ssh');
+    assert.equal(devScope.noteCount, 1);
+    assert.equal(devScope.notes[0].conversationId, 'remote-1');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('sanitizeBoardState preserves rc~ remote IDs, remote host metadata, and migration flags', () => {
+  const rcId = 'rc~aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee-v2~11111111-2222-3333-4444-555555555555';
+  const clean = sanitizeBoardState({
+    ui: {
+      unifiedSshNoticeSeen: true,
+      migratedLegacyScopes: ['ssh-dev-host-a-abcdef123456.json', '../evil.json', 'ssh-dev-host-a-abcdef123456.json']
+    },
+    notes: [
+      {
+        conversationId: rcId,
+        title: 'Remote Task',
+        projectName: 'Project 1',
+        remoteKind: 'ssh',
+        remoteLocationId: 'rc~aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee-v2',
+        remoteHost: 'dev-host-a'
+      }
+    ]
+  });
+  assert.equal(clean.ui.unifiedSshNoticeSeen, true);
+  assert.deepEqual(clean.ui.migratedLegacyScopes, ['ssh-dev-host-a-abcdef123456.json']);
+  assert.equal(clean.notes.length, 1);
+  assert.equal(clean.notes[0].conversationId, rcId);
+  assert.equal(clean.notes[0].remoteKind, 'ssh');
+  assert.equal(clean.notes[0].remoteLocationId, 'rc~aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee-v2');
+  assert.equal(clean.notes[0].remoteHost, 'dev-host-a');
 });

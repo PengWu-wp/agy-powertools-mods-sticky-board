@@ -385,6 +385,30 @@ test('parseRemoteWindowTitle and createTargetSession isolate SSH windows from lo
     assert.equal(storeManager.forScope('local').reload().notes[0].conversationId, 'local-only');
     assert.equal(storeManager.forScope('ssh:gpu-node').reload().notes[0].conversationId, 'remote-1');
     assert.equal(broadcasts[0].scopeKey, 'ssh:gpu-node');
+
+    // Unified local target accepts rc~ remote conversation URLs and receives legacyScopes in boot payload
+    assert.equal(isHubTarget({
+      type: 'page',
+      title: 'Workspace',
+      url: 'http://127.0.0.1:5387/c/rc~aaaaaaaa-v2~11111111-2222-3333-4444-555555555555',
+      webSocketDebuggerUrl: 'ws://127.0.0.1:9222/devtools/page/9'
+    }, 9222), true);
+
+    const localClient = createMockCdpClient({
+      href: 'http://127.0.0.1:5387/c/rc~aaaaaaaa-v2~11111111-2222-3333-4444-555555555555',
+      title: 'Antigravity'
+    });
+    const localSession = createTargetSession({
+      targetId: 't-local-unified',
+      expectedOrigin: 'http://127.0.0.1:5387',
+      initialTitle: 'Antigravity',
+      client: localClient,
+      storeManager,
+      readBundle: () => ({ rendererCode: '/* ok */', buildHash: 'hash-local' })
+    });
+    assert.equal(await localSession.start(), true);
+    const localBootEval = localClient.calls.find((c) => c.method === 'Runtime.evaluate' && String(c.params?.expression || '').includes('__ptmodStickyBoardBoot'));
+    assert.equal(String(localBootEval.params.expression).includes('gpu-node'), true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
