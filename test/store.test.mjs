@@ -201,3 +201,34 @@ test('sanitizeBoardState preserves rc~ remote IDs, remote host metadata, and mig
   assert.equal(clean.notes[0].remoteLocationId, 'rc~aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee-v2');
   assert.equal(clean.notes[0].remoteHost, 'dev-host-a');
 });
+
+test('sanitizeBoardState validates customTags, preserves active references, and clears deleted custom tags', () => {
+  const clean = sanitizeBoardState({
+    ui: {
+      customTags: [
+        { id: 'custom:bug_1', emoji: '🐛', label: 'Bug Fix' },
+        { id: 'custom:bug_1', emoji: '🔥', label: 'Dup should drop' },
+        { id: 'custom:noemoji', emoji: '', label: '待部署环境超过十个字符需要被安全截断测试' },
+        { id: 'bad-id', emoji: '🚀', label: 'Invalid id' },
+        { id: 'custom:empty', emoji: '🧪', label: '   ' }
+      ]
+    },
+    notes: [
+      { conversationId: 'c1', tag: 'urgent' },
+      { conversationId: 'c2', tag: 'custom:bug_1' },
+      { conversationId: 'c3', tag: 'custom:noemoji' },
+      { conversationId: 'c4', tag: 'custom:deleted_tag' }
+    ]
+  });
+
+  assert.equal(clean.ui.customTags.length, 2);
+  assert.deepEqual(clean.ui.customTags[0], { id: 'custom:bug_1', emoji: '🐛', label: 'Bug Fix' });
+  assert.equal(clean.ui.customTags[1].id, 'custom:noemoji');
+  assert.equal(clean.ui.customTags[1].emoji, '');
+  assert.equal(Array.from(clean.ui.customTags[1].label).length, 10);
+
+  assert.equal(clean.notes[0].tag, 'urgent');
+  assert.equal(clean.notes[1].tag, 'custom:bug_1');
+  assert.equal(clean.notes[2].tag, 'custom:noemoji');
+  assert.equal(clean.notes[3].tag, '');
+});
