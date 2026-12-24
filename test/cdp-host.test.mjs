@@ -29,6 +29,7 @@ function createMockCdpClient({
   let currentHref = href;
   let mountedHash = '';
   let mountedScope = '';
+  let mountedSessionId = '';
   let onEvaluateHook = null;
 
   const client = {
@@ -74,7 +75,12 @@ function createMockCdpClient({
         if (expr.includes('__ptmodStickyBoard?.active')) {
           return {
             result: {
-              value: Boolean(mountedHash && expr.includes(mountedHash) && (!mountedScope || expr.includes(mountedScope)))
+              value: Boolean(
+                mountedHash
+                && expr.includes(mountedHash)
+                && (!mountedScope || expr.includes(mountedScope))
+                && (!mountedSessionId || expr.includes(mountedSessionId))
+              )
             }
           };
         }
@@ -83,6 +89,8 @@ function createMockCdpClient({
           if (m) mountedHash = m[1];
           const sm = /"scopeKey":"([^"]+)"/.exec(expr);
           if (sm) mountedScope = sm[1];
+          const sid = /"sessionId":"([^"]+)"/.exec(expr);
+          if (sid) mountedSessionId = sid[1];
           return { result: { value: true } };
         }
         return { result: { value: undefined } };
@@ -424,4 +432,89 @@ test('defaultReadBundle caches unchanged renderer file by stat and invalidates w
 
   const bumped = defaultReadBundle('0.3.4');
   assert.notEqual(bumped.buildHash, first.buildHash);
+});
+
+test('re-attaching a new CDP session after stop(disposeUi:false) always calls Runtime.addBinding and re-injects even when executionContextCreated races start()', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ptmod-cdp-rebind-'));
+  try {
+    const store = createBoardStore(dir);
+    // Simulate persistent browser page state surviving across CDP WebSocket reconnects
+    let pageMountedHash = '';
+    let pageMountedScope = '';
+    let pageMountedSessionId = '';
+
+    const makeClient = () => {
+      const c = createMockCdpClient();
+      c.setOnEvaluate(async (params) => {
+        const expr = String(params.expression || '');
+        if (expr.includes('__ptmodStickyBoard?.active')) {
+          return {
+            result: {
+              value: Boolean(
+                pageMountedHash
+                && expr.includes(pageMountedHash)
+                && expr.includes(pageMountedScope)
+                && pageMountedSessionId
+                && expr.includes(pageMountedSessionId)
+              )
+            }
+          };
+        }
+        if (expr.includes('__ptmodStickyBoardBoot')) {
+          const m = /"buildHash":"([^"]+)"/.exec(expr);
+          if (m) pageMountedHash = m[1];
+          const sm = /"scopeKey":"([^"]+)"/.exec(expr);
+          if (sm) pageMountedScope = sm[1];
+          const sid = /"sessionId":"([^"]+)"/.exec(expr);
+          if (sid) pageMountedSessionId = sid[1];
+          return { result: { value: true } };
+        }
+        return undefined;
+      });
+      return c;
+    };
+
+    // Session 1 attaches and mounts
+    const client1 = makeClient();
+    const session1 = createTargetSession({
+      targetId: 't-rebind',
+      expectedOrigin: 'http://127.0.0.1:5387',
+      client: client1,
+      store,
+      readBundle: () => ({ rendererCode: '/* ok */', buildHash: 'same-hash' })
+    });
+    assert.equal(await session1.start(), true);
+    const firstSessionId = pageMountedSessionId;
+    assert.ok(firstSessionId);
+
+    // Session 1 stops with disposeUi: false (leaves UI in page, removes binding, closes socket)
+    await session1.stop({ disposeUi: false });
+
+    // Session 2 connects to the SAME page where same-hash renderer is still active
+    const client2 = makeClient();
+    const session2 = createTargetSession({
+      targetId: 't-rebind',
+      expectedOrigin: 'http://127.0.0.1:5387',
+      client: client2,
+      store,
+      readBundle: () => ({ rendererCode: '/* ok */', buildHash: 'same-hash' })
+    });
+    assert.equal(await session2.start(), true);
+
+    // Must have re-added Runtime.addBinding and re-injected with a NEW sessionId!
+    assert.equal(client2.calls.some((c) => c.method === 'Runtime.addBinding' && c.params?.name === HOST_BINDING), true);
+    assert.ok(pageMountedSessionId && pageMountedSessionId !== firstSessionId);
+
+    // Saving via Session 2 must persist to disk
+    client2.emit('Runtime.bindingCalled', {
+      name: HOST_BINDING,
+      executionContextId: 10,
+      payload: JSON.stringify({ id: 'save-after-rebind', method: 'board.save', params: { state: { notes: [{ conversationId: 'ci-pipe', title: 'CI' }] } } })
+    });
+    await flushMicrotasks();
+    assert.equal(store.reload().notes.length, 1);
+    assert.equal(store.reload().notes[0].conversationId, 'ci-pipe');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
