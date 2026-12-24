@@ -11,7 +11,7 @@ const readVersion = () => {
     const pkg = JSON.parse(readFileSync(join(rootDir, 'plugin.json'), 'utf8'));
     if (pkg?.version) return String(pkg.version);
   } catch {}
-  return '0.3.3';
+  return '0.3.4';
 };
 
 const log = (msg) => console.log(`[sticky-board] ${new Date().toISOString()} ${msg}`);

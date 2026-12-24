@@ -322,6 +322,7 @@ test('renderer.js boots cleanly, renders built-in & custom tags on minimap & ove
 
   const addBtn = overlay.querySelector('.ptmod-sb-tag-add-btn');
   assert.ok(addBtn);
+  assert.ok(overlay.querySelector('.ptmod-sb-tag-scroll'));
   addBtn.dispatchClick();
 
   const labelInput = overlay.querySelector('.ptmod-sb-tag-label-input');

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   createTargetSession,
+  defaultReadBundle,
   HOST_BINDING,
   isAllowedHubUrl,
   isHubTarget,
@@ -412,4 +413,15 @@ test('parseRemoteWindowTitle and createTargetSession isolate SSH windows from lo
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('defaultReadBundle caches unchanged renderer file by stat and invalidates when version changes', () => {
+  const first = defaultReadBundle('0.3.3');
+  const second = defaultReadBundle('0.3.3');
+  assert.equal(first.buildHash, second.buildHash);
+  assert.equal(first.rendererCode, second.rendererCode);
+  assert.equal(first.buildHash.length, 12);
+
+  const bumped = defaultReadBundle('0.3.4');
+  assert.notEqual(bumped.buildHash, first.buildHash);
 });
