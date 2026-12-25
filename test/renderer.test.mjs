@@ -131,20 +131,36 @@ function createFakeDom() {
     removeEventListener(type, fn) {
       this.listeners.get(type)?.delete(fn);
     }
-    dispatchClick() {
-      const fns = this.listeners.get('click');
+    dispatchEvent(type, extra = {}) {
+      const fns = this.listeners.get(type);
       if (!fns) return;
-      const ev = { stopPropagation() {}, preventDefault() {}, target: this, currentTarget: this };
+      const ev = { stopPropagation() {}, preventDefault() {}, target: this, currentTarget: this, button: 0, ...extra };
       for (const fn of [...fns]) fn(ev);
+    }
+    dispatchClick() {
+      this.dispatchEvent('click');
     }
     focus() { doc.activeElement = this; }
     select() {}
-    getBoundingClientRect() { return { left: 10, top: 10, right: 250, bottom: 160, width: 240, height: 150 }; }
+    getBoundingClientRect() {
+      if (this._rect) return this._rect;
+      if (this.classList.contains('ptmod-sb-canvas')) {
+        return { left: 0, top: 0, right: 1000, bottom: 500, width: 1000, height: 500 };
+      }
+      if (this.classList.contains('ptmod-sb-card')) {
+        const leftPct = parseFloat(this.style.left) || 50;
+        const topPct = parseFloat(this.style.top) || 50;
+        const cx = (leftPct / 100) * 1000;
+        const cy = (topPct / 100) * 500;
+        return { left: cx - 90, top: cy - 45, right: cx + 90, bottom: cy + 45, width: 180, height: 90 };
+      }
+      return { left: 10, top: 10, right: 250, bottom: 160, width: 240, height: 150 };
+    }
     matches(sel) {
       return sel.split(',').some((raw) => {
         const s = raw.trim();
         if (!s) return false;
-        if (s.startsWith('.')) return this.classList.contains(s.slice(1));
+        if (s.startsWith('.')) return s.slice(1).split('.').every((c) => this.classList.contains(c));
         const attrMatch = /^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/.exec(s);
         if (attrMatch) {
           const val = this.getAttribute(attrMatch[1]);
@@ -287,8 +303,20 @@ test('renderer.js boots cleanly, renders built-in & custom tags on minimap & ove
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
-  sandbox.addEventListener = () => {};
-  sandbox.removeEventListener = () => {};
+  const winListeners = new Map();
+  sandbox.addEventListener = (type, fn) => {
+    if (!winListeners.has(type)) winListeners.set(type, new Set());
+    winListeners.get(type).add(fn);
+  };
+  sandbox.removeEventListener = (type, fn) => {
+    winListeners.get(type)?.delete(fn);
+  };
+  const emitWin = (type, extra = {}) => {
+    const fns = winListeners.get(type);
+    if (!fns) return;
+    const ev = { stopPropagation() {}, preventDefault() {}, ...extra };
+    for (const fn of [...fns]) fn(ev);
+  };
   sandbox.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
 
   const code = readFileSync(RENDERER_PATH, 'utf8');
@@ -344,6 +372,66 @@ test('renderer.js boots cleanly, renders built-in & custom tags on minimap & ove
   assert.equal(delBtns.length, 4);
   delBtns[3].dispatchClick();
   assert.equal(doc.querySelectorAll('.ptmod-sb-mini-note')[0].querySelector('.ptmod-sb-mini-tag-center'), null);
+
+  // Marquee select cards 0 (x=200,y=150) & 1 (x=500,y=150), leaving card 2 (x=800,y=150) and card 3 (x=500,y=350) unselected
+  const canvas = overlay.querySelector('.ptmod-sb-canvas');
+  assert.ok(canvas);
+  canvas.dispatchEvent('pointerdown', { clientX: 80, clientY: 80, target: canvas });
+  emitWin('pointermove', { clientX: 620, clientY: 220 });
+  assert.ok(canvas.querySelector('.ptmod-sb-marquee'));
+  emitWin('pointerup', { clientX: 620, clientY: 220 });
+
+  const selCards = overlay.querySelectorAll('.ptmod-sb-card.is-selected');
+  assert.equal(selCards.length, 2);
+  assert.ok(overlay.querySelector('.ptmod-sb-sel-pill'));
+
+  // Drag the first selected card by (+100px, +50px) -> (+0.10, +0.10); both selected cards move together rigidly
+  const c0 = selCards[0];
+  const c1 = selCards[1];
+  const c2 = overlay.querySelectorAll('.ptmod-sb-card')[2];
+  c0.dispatchEvent('pointerdown', { clientX: 200, clientY: 150, target: c0, pointerId: 1 });
+  c0.dispatchEvent('pointermove', { clientX: 300, clientY: 200, pointerId: 1 });
+  c0.dispatchEvent('pointerup', { clientX: 300, clientY: 200, pointerId: 1 });
+
+  assert.equal(c0.style.left, '30%');
+  assert.equal(c0.style.top, '40%');
+  assert.equal(c1.style.left, '60%');
+  assert.equal(c1.style.top, '40%');
+  assert.equal(c2.style.left, '80%');
+  assert.equal(c2.style.top, '30%');
+
+  // Batch recolor selected cards via selection pill -> both c0 & c1 become rose, c2 unchanged
+  const selButtons = overlay.querySelectorAll('.ptmod-sb-sel-btn');
+  assert.equal(selButtons.length, 2);
+  selButtons[0].dispatchClick(); // open batch color popover
+  const batchSwatches = overlay.querySelector('.ptmod-sb-batch-pop').querySelectorAll('.ptmod-sb-swatch');
+  assert.equal(batchSwatches.length, 6);
+  batchSwatches[4].dispatchClick(); // rose
+  const cardsAfterColor = overlay.querySelectorAll('.ptmod-sb-card');
+  assert.equal(cardsAfterColor[0].dataset.color, 'rose');
+  assert.equal(cardsAfterColor[1].dataset.color, 'rose');
+  assert.equal(cardsAfterColor[2].dataset.color, 'violet');
+
+  // Cmd+Z undoes batch color back to original colors
+  emitWin('keydown', { key: 'z', metaKey: true });
+  const cardsAfterUndoColor = overlay.querySelectorAll('.ptmod-sb-card');
+  assert.equal(cardsAfterUndoColor[0].dataset.color, 'amber');
+  assert.equal(cardsAfterUndoColor[1].dataset.color, 'sky');
+
+  // Batch tag selected cards via selection pill -> apply 'urgent' to both c0 & c1
+  overlay.querySelectorAll('.ptmod-sb-sel-btn')[1].dispatchClick(); // open batch tag popover
+  const batchTagOpts = overlay.querySelector('.ptmod-sb-batch-pop').querySelectorAll('.ptmod-sb-tag-opt');
+  assert.ok(batchTagOpts.length >= 5);
+  batchTagOpts[1].dispatchClick(); // urgent (🔥)
+  const miniGlyphsAfterBatchTag = doc.querySelectorAll('.ptmod-sb-mini-note').map((n) => n.querySelector('.ptmod-sb-mini-tag-center')?.textContent);
+  assert.equal(miniGlyphsAfterBatchTag[0], '🔥');
+  assert.equal(miniGlyphsAfterBatchTag[1], '🔥');
+  assert.equal(miniGlyphsAfterBatchTag[2], 'WIP');
+
+  // Escape clears selection before closing overlay
+  emitWin('keydown', { key: 'Escape' });
+  assert.equal(overlay.querySelectorAll('.ptmod-sb-card.is-selected').length, 0);
+  assert.equal(overlay.querySelector('.ptmod-sb-sel-pill'), null);
 
   // Verify clean dispose removes all DOM nodes and clears poll interval
   sandbox.__ptmodStickyBoard.dispose();
